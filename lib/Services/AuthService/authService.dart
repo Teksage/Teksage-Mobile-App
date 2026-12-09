@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:astro_prompt/Services/Analytics/installAttributionService.dart';
 import 'package:astro_prompt/config/Helper/timezoneHelper.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/appLanguage.dart';
 import 'package:astro_prompt/config/LocallySavedData/eventPlannerCache.dart';
 import 'package:astro_prompt/config/LocallySavedData/chatLanguage.dart';
@@ -297,6 +298,7 @@ class AuthService {
       await clearUserTypePrefs();
       await clearUserIdPrefs();
       await clearUserPremiumPrefs();
+      await clearActiveCustomerId();
       await clearChatPreference();
       await prefs.remove(chatKey);
       await prefs.remove(savedAtKey);
@@ -332,6 +334,7 @@ class AuthService {
       await clearUserTypePrefs();
       await clearUserIdPrefs();
       await clearUserPremiumPrefs();
+      await clearActiveCustomerId();
       await clearChatPreference();
       await prefs.remove('savedChatMessages');
       await prefs.remove('savedAt');

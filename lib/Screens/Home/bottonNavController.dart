@@ -62,6 +62,10 @@ class BottomNavController extends GetxController {
         if (serverPlanStatus != null) {
           planStatus.value = serverPlanStatus;
         }
+        final status = (serverPlanStatus ?? '').toLowerCase().trim();
+        final activePremium = status == 'active';
+        await savePremiumUser(activePremium);
+        isPremiumUser.value = activePremium;
 
         if (planStatus.value == 'expired') {
           // Hide loader before showing dialog
@@ -82,7 +86,7 @@ class BottomNavController extends GetxController {
         debugPrint('Profile fetch warning: $e');
       }
 
-      final premium = await getUserPremium();
+      final premium = isPremiumUser.value || await getUserPremium();
       isPremiumUser.value = premium;
       if (!premium) {
         final currency = await CurrencyService().getCurrency(Get.context!);

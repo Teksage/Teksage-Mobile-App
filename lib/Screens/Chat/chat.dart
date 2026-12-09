@@ -29,6 +29,7 @@ import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/currencyHelper.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/name.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:astro_prompt/config/api_endpoints.dart';
@@ -143,8 +144,12 @@ class _AIChatScreenState extends State<AIChatScreen>
   }
 
   void connectWebSocket() async {
+    final activeCustomerId = await getActiveCustomerId();
+    final chatUrl = activeCustomerId > 0
+        ? '${ApiEndpoint.chatUrl}?customer_id=$activeCustomerId'
+        : ApiEndpoint.chatUrl;
     webSocketService = WebSocketService(
-      url: ApiEndpoint.chatUrl,
+      url: chatUrl,
       getToken: getAccessToken,
       refreshToken: APIRequest().refreshAccessToken,
       onData: handleSocketData,
@@ -343,18 +348,27 @@ class _AIChatScreenState extends State<AIChatScreen>
       UserProfile? profileData = await profileService.fetchUserProfile();
 
       if (profileData != null && profileData.subscription != null) {
+        final status =
+            (profileData.subscription?.planStatus ?? '').toLowerCase().trim();
+        final activePremium = status == 'active';
+        await savePremiumUser(activePremium);
         setState(() {
           planStatus = profileData.subscription?.planStatus ?? '';
+          premiumUser = activePremium;
+          premiumLoaded = true;
         });
         if (kDebugMode) print('Plan Status: $planStatus');
         connectWebSocket();
-        getPremiumUser();
       } else {
         if (kDebugMode) {
           print('Profile data or subscription is null');
         }
+        await savePremiumUser(false);
+        setState(() {
+          premiumUser = false;
+          premiumLoaded = true;
+        });
         connectWebSocket();
-        getPremiumUser();
       }
     } on IncompleteProfileException {
       Get.to(() => ProfilePage(

@@ -22,6 +22,8 @@ class UserProfile {
   final String? howYouKnow;
   final bool showPartnerReferralSection;
   final PartnerDiscountState? partnerDiscount;
+  /// Primary account Premium — used for family create gates (not active chip).
+  final bool primaryHasPremium;
 
   UserProfile({
     required this.userId,
@@ -45,6 +47,7 @@ class UserProfile {
     this.howYouKnow,
     this.showPartnerReferralSection = false,
     this.partnerDiscount,
+    this.primaryHasPremium = false,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
@@ -81,6 +84,7 @@ class UserProfile {
               Map<String, dynamic>.from(json['partner_discount'] as Map),
             )
           : null,
+      primaryHasPremium: json['primary_has_premium'] == true,
     );
   }
 }

@@ -76,7 +76,9 @@ class AstrologerConsultationService {
       required int astrologerId,
       required int amount,
       required String currency,
-      required String couponId}) async {
+      required String couponId,
+      String? inviteEmail,
+      int? relatedProfileId}) async {
     try {
       final body = {
         "start_datetime": startTime,
@@ -88,6 +90,10 @@ class AstrologerConsultationService {
         "payment_amount": amount,
         "currency": currency,
         "coupon_id":couponId.isEmpty ? null : couponId,
+        if (inviteEmail != null && inviteEmail.trim().isNotEmpty)
+          "invite_email": inviteEmail.trim(),
+        if (relatedProfileId != null && relatedProfileId > 0)
+          "related_profile_id": relatedProfileId,
       };
 
       print('Body: $body');

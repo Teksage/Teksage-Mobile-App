@@ -9,6 +9,7 @@ import 'package:astro_prompt/Model/panchang_model.dart';
 import 'package:astro_prompt/Screens/Home/bottomNavigation.dart';
 import 'package:astro_prompt/Screens/Home/bottonNavController.dart';
 import 'package:astro_prompt/Services/PanchangService/panchangService.dart';
+import 'package:astro_prompt/Services/ProfileService/profileService.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/customToolTip.dart';
@@ -93,7 +94,16 @@ class _PanchangPageState extends State<PanchangPage> {
         return;
       }
 
-      final isPremium = await getUserPremium();
+      var isPremium = false;
+      try {
+        final profile = await ProfileService().fetchUserProfile();
+        final status =
+            (profile?.subscription?.planStatus ?? '').toLowerCase().trim();
+        isPremium = status == 'active';
+        await savePremiumUser(isPremium);
+      } catch (_) {
+        isPremium = await getUserPremium();
+      }
       if (!mounted) return;
       print('isPremium,$isPremium');
 

@@ -10,6 +10,7 @@ import 'package:astro_prompt/Screens/prediction/yearlyPrediction.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/yearly2027Promo.dart';
 import 'package:astro_prompt/config/textConfig.dart';
 import 'package:flutter/material.dart';
@@ -22,11 +23,17 @@ class Yearly2027PromoPrompt {
   static final Yearly2027PromoService _service = Yearly2027PromoService();
   static bool _sheetOpen = false;
   static String? _handledDay;
+  static int? _handledCustomerId;
   static Future<void>? _inFlight;
 
   static Future<void> maybeShow(BuildContext context) async {
     final today = yearly2027LocalTodayIso();
-    if (_sheetOpen || _handledDay == today || !context.mounted) return;
+    final activeCustomerId = await getActiveCustomerId();
+    if (_sheetOpen ||
+        (_handledDay == today && _handledCustomerId == activeCustomerId) ||
+        !context.mounted) {
+      return;
+    }
 
     // Serialize prompts — home can call this on every visibility sync.
     if (_inFlight != null) {
@@ -39,15 +46,21 @@ class Yearly2027PromoPrompt {
     try {
       final accessToken = await getAccessToken();
       if (accessToken.trim().isEmpty || !context.mounted) return;
-      if (_handledDay == today) return;
+      if (_handledDay == today && _handledCustomerId == activeCustomerId) {
+        return;
+      }
 
       final status = await _service.fetchStatus(ensure: true);
       // Dismiss may have completed while the status request was in flight.
-      if (_handledDay == today || !context.mounted) return;
+      if ((_handledDay == today && _handledCustomerId == activeCustomerId) ||
+          !context.mounted) {
+        return;
+      }
 
       if (status == null) {
         if (await isYearly2027PromoHiddenLocallyToday()) {
           _handledDay = today;
+          _handledCustomerId = activeCustomerId;
         }
         return;
       }
@@ -55,17 +68,24 @@ class Yearly2027PromoPrompt {
       if (status.hiddenToday) {
         await markYearly2027PromoHiddenLocallyToday();
         _handledDay = today;
+        _handledCustomerId = activeCustomerId;
         return;
       }
-      if (_handledDay == today) return;
+      if (_handledDay == today && _handledCustomerId == activeCustomerId) {
+        return;
+      }
 
       if (!status.showSheet) {
         _handledDay = today;
+        _handledCustomerId = activeCustomerId;
         return;
       }
 
       await clearYearly2027PromoDismissedLocal();
-      if (_handledDay == today || !context.mounted) return;
+      if ((_handledDay == today && _handledCustomerId == activeCustomerId) ||
+          !context.mounted) {
+        return;
+      }
 
       _sheetOpen = true;
       // Root navigator so the sheet covers `extendBody` floating bottom nav.
@@ -109,7 +129,10 @@ class Yearly2027PromoPrompt {
   static void _closeSheet(BuildContext sheetContext) {
     final today = yearly2027LocalTodayIso();
     _handledDay = today;
-    unawaited(markYearly2027PromoHiddenLocallyToday());
+    unawaited(() async {
+      _handledCustomerId = await getActiveCustomerId();
+      await markYearly2027PromoHiddenLocallyToday();
+    }());
     unawaited(_service.dismiss());
     if (sheetContext.mounted) {
       Navigator.of(sheetContext).pop();
@@ -119,6 +142,7 @@ class Yearly2027PromoPrompt {
   static Future<void> dismissForToday() async {
     final today = yearly2027LocalTodayIso();
     _handledDay = today;
+    _handledCustomerId = await getActiveCustomerId();
     await markYearly2027PromoHiddenLocallyToday();
     await _service.dismiss();
   }

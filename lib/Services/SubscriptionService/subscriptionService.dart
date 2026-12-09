@@ -9,12 +9,15 @@ class SubscriptionService {
       {required int planId,
       required double paymentAmount,
       required String currency,
-      required String couponId}) async {
+      required String couponId,
+      int? relatedProfileId}) async {
     final body = {
       'plan_id': planId,
       'payment_amount': paymentAmount,
       'currency': currency,
       'coupon_id': couponId.isEmpty ? null : couponId,
+      if (relatedProfileId != null && relatedProfileId > 0)
+        'related_profile_id': relatedProfileId,
     };
     var response =
         await APIRequest.postRequest(ApiEndpoint.subscriptionPayment, body);
@@ -44,12 +47,15 @@ class SubscriptionService {
       {required int planId,
       required double paymentAmount,
       required String currency,
-      required String couponId}) async {
+      required String couponId,
+      int? relatedProfileId}) async {
     final body = {
       'plan_id': planId,
       'payment_amount': paymentAmount,
       'currency': currency,
       'coupon_id': couponId.isEmpty ? null : couponId,
+      if (relatedProfileId != null && relatedProfileId > 0)
+        'related_profile_id': relatedProfileId,
     };
     var response =
         await APIRequest.postRequest(ApiEndpoint.autoSubscriptionPayment, body);

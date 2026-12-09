@@ -12,6 +12,7 @@ import 'package:astro_prompt/Screens/settings/DeleteAccount/deleteAccount_mainPa
 import 'package:astro_prompt/Screens/settings/Subscription/subscription_home_page_ios.dart';
 import 'package:astro_prompt/Screens/settings/app_language_page.dart';
 import 'package:astro_prompt/Screens/settings/faq_page.dart';
+import 'package:astro_prompt/Screens/settings/family_members_page.dart';
 import 'package:astro_prompt/Screens/settings/privacy_page.dart';
 import 'package:astro_prompt/Screens/settings/profile_page.dart';
 import 'package:astro_prompt/Screens/settings/pushNotification.dart';
@@ -557,6 +558,80 @@ class _SettingsPageState extends State<SettingsPage>
                                   ),
                                   Text(
                                     'Language'.tr,
+                                    style: TextStyle(
+                                        fontFamily:
+                                            AppFont.get(FontType.medium),
+                                        fontSize: util.fontSize16,
+                                        height: util.lineHeight19_2 /
+                                            util.fontSize16,
+                                        color: blackColor),
+                                  ),
+                                ],
+                              ),
+                              AnimatedBuilder(
+                                animation: _animation,
+                                builder: (context, child) {
+                                  return Transform.translate(
+                                    offset: Offset(_animation.value, 0),
+                                    child: Transform.rotate(
+                                      angle: 270 * (3.141592653589793 / 180),
+                                      child: SvgPicture.asset(dropDownArrow),
+                                    ),
+                                  );
+                                },
+                              )
+                            ],
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: util.responsiveHeight(0.0149),
+                      ),
+                    ],
+                  ),
+                  // Family members
+                  Column(
+                    children: [
+                      GestureDetector(
+                        onTap: () async {
+                          if (!tokenExist) {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: true,
+                              barrierColor:
+                                  Colors.black.withValues(alpha: 0.5),
+                              builder: (context) => const LoginPromptDialog(
+                                  reDirectHome: false),
+                            );
+                            return;
+                          }
+                          await Get.to(() => const FamilyMembersPage());
+                        },
+                        child: Container(
+                          height: util.responsiveHeight(0.0555),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: util.width20),
+                          decoration: BoxDecoration(
+                            color: blackColor.withValues(alpha: 0.03),
+                            borderRadius: BorderRadius.circular(util.width8),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                spacing: util.width10,
+                                children: [
+                                  SvgPicture.asset(
+                                    profile,
+                                    colorFilter: ColorFilter.mode(
+                                        Platform.isAndroid
+                                            ? mainColor
+                                            : iosMainColor,
+                                        BlendMode.srcIn),
+                                  ),
+                                  Text(
+                                    'Family members'.tr,
                                     style: TextStyle(
                                         fontFamily:
                                             AppFont.get(FontType.medium),

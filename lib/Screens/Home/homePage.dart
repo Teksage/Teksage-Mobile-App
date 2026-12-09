@@ -16,6 +16,7 @@ import 'package:astro_prompt/Components/EventPlanner/event_planner_home_banner.d
 import 'package:astro_prompt/Components/Marathon/marathon_home_banner.dart';
 import 'package:astro_prompt/Services/AstroConnect/astroconnect_popup_prompt.dart';
 import 'package:astro_prompt/Services/Yearly2027Promo/yearly_2027_promo_prompt.dart';
+import 'package:astro_prompt/Components/Home/familyProfileChips.dart';
 import 'package:astro_prompt/Components/Home/partnerDiscountBanner.dart';
 import 'package:astro_prompt/Screens/MatchMaking/matchMakingDetails.dart';
 import 'package:astro_prompt/Screens/MatchMaking/matchMakingPage.dart';
@@ -38,6 +39,7 @@ import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/currencyHelper.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/appLanguage.dart';
 import 'package:astro_prompt/config/LocallySavedData/chatLanguage.dart';
 import 'package:astro_prompt/config/LocallySavedData/matchMaking.dart';
@@ -121,6 +123,13 @@ class _HomePageState extends State<HomePage>
     try {
       int? id = await getUserId();
       String name = await getUserName();
+      final activeId = await getActiveCustomerId();
+      final activeMeta = await getActiveProfileMeta();
+      if (activeId > 0 &&
+          activeMeta != null &&
+          (activeMeta['displayName']?.toString().trim().isNotEmpty ?? false)) {
+        name = activeMeta['displayName'].toString().trim();
+      }
       bool type = await getUserType();
       dailyPredictions = PredictionService.getDailyPrediction();
       weeklyPredictions = PredictionService().getWeeklyPredictions();
@@ -152,8 +161,13 @@ class _HomePageState extends State<HomePage>
           'hasSeenWelcome: $hasSeenWelcome subscription: ${profileData?.subscription}');
 
       if (!mounted) return;
+      final status =
+          (profileData?.subscription?.planStatus ?? '').toLowerCase().trim();
+      final activePremium = status == 'active';
+      await savePremiumUser(activePremium);
       setState(() {
         planStatus = profileData?.subscription?.planStatus ?? '';
+        premiumUser = activePremium;
       });
 
       if (profileData?.subscription == null) {
@@ -204,7 +218,14 @@ class _HomePageState extends State<HomePage>
     final signedIn = token.isNotEmpty;
     final type = signedIn ? await getUserType() : true;
     final id = await getUserId();
-    final name = await getUserName();
+    var name = await getUserName();
+    final activeId = await getActiveCustomerId();
+    final activeMeta = await getActiveProfileMeta();
+    if (activeId > 0 &&
+        activeMeta != null &&
+        (activeMeta['displayName']?.toString().trim().isNotEmpty ?? false)) {
+      name = activeMeta['displayName'].toString().trim();
+    }
     if (!mounted) return;
     setState(() {
       tokenExist = signedIn;
@@ -538,6 +559,10 @@ class _HomePageState extends State<HomePage>
                             ),
                           ),
                         ),
+                        if (tokenExist) ...[
+                          const FamilyProfileChips(),
+                          const SizedBox(width: 8),
+                        ],
                         GestureDetector(
                           onTap: () {
                             if (tokenExist) {
@@ -586,14 +611,7 @@ class _HomePageState extends State<HomePage>
                                 ),
                             ],
                           ),
-                        )
-
-                        // GestureDetector(
-                        //   onTap: () {
-                        //     Get.to(() => NotificationPage());
-                        //   },
-                        //   child: Container(padding: EdgeInsets.only(left: 5, right: 5), child: SvgPicture.asset(notification)),
-                        // ),
+                        ),
                       ],
                     ),
                     SizedBox(

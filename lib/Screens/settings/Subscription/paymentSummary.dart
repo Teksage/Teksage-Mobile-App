@@ -20,6 +20,7 @@ import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -627,6 +628,8 @@ class _SubscriptionPaymentSummaryPageState
                             // print(
                             //     'durationUnit: ${widget.premiumPlan.durationUnit},${widget.premiumPlan.planId}');
                             try {
+                              final relatedProfileId =
+                                  await getActiveRelatedProfileId();
                               if (isMonthlyPlan && enableAutoPay) {
                                 // Auto-recurring subscription for 1-month plan
                                 var response = await subscriptionService
@@ -635,7 +638,8 @@ class _SubscriptionPaymentSummaryPageState
                                         paymentAmount: double.parse(
                                             amount.toStringAsFixed(2)),
                                         currency: currency,
-                                        couponId: couponId);
+                                        couponId: couponId,
+                                        relatedProfileId: relatedProfileId);
 
                                 // print({
                                 //   'key': response?.key,
@@ -687,7 +691,8 @@ class _SubscriptionPaymentSummaryPageState
                                         paymentAmount: double.parse(
                                             amount.toStringAsFixed(2)),
                                         currency: currency,
-                                        couponId: couponId);
+                                        couponId: couponId,
+                                        relatedProfileId: relatedProfileId);
 
                                 // print({
                                 //   'key': response?.key,

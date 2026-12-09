@@ -1,3 +1,4 @@
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _dismissedOnKey = 'yearly_2027_promo_dismissed_on';
@@ -10,13 +11,30 @@ String yearly2027LocalTodayIso() {
   return '${d.year}-$m-$day';
 }
 
+Future<String> _scopedDismissKey() async {
+  final customerId = await getActiveCustomerId();
+  return '$_dismissedOnKey:${customerId > 0 ? customerId : 0}';
+}
+
 Future<String?> getYearly2027PromoDismissedOn() async {
   final prefs = await SharedPreferences.getInstance();
+  final scopedKey = await _scopedDismissKey();
+  final scoped = prefs.getString(scopedKey);
+  if (scoped != null) return scoped;
+
+  final customerId = await getActiveCustomerId();
+  // Migrate legacy account-wide keys only for the primary chip.
+  if (customerId > 0) return null;
+
   final current = prefs.getString(_dismissedOnKey);
-  if (current != null) return current;
+  if (current != null) {
+    await prefs.setString(scopedKey, current);
+    await prefs.remove(_dismissedOnKey);
+    return current;
+  }
   final legacy = prefs.getString(_legacyHiddenOnKey);
   if (legacy != null) {
-    await prefs.setString(_dismissedOnKey, legacy);
+    await prefs.setString(scopedKey, legacy);
     await prefs.remove(_legacyHiddenOnKey);
   }
   return legacy;
@@ -24,14 +42,21 @@ Future<String?> getYearly2027PromoDismissedOn() async {
 
 Future<void> setYearly2027PromoDismissedOn(String isoDate) async {
   final prefs = await SharedPreferences.getInstance();
-  await prefs.setString(_dismissedOnKey, isoDate);
+  final scopedKey = await _scopedDismissKey();
+  await prefs.setString(scopedKey, isoDate);
+  await prefs.remove(_dismissedOnKey);
   await prefs.remove(_legacyHiddenOnKey);
 }
 
 Future<void> clearYearly2027PromoDismissedLocal() async {
   final prefs = await SharedPreferences.getInstance();
-  await prefs.remove(_dismissedOnKey);
-  await prefs.remove(_legacyHiddenOnKey);
+  final scopedKey = await _scopedDismissKey();
+  await prefs.remove(scopedKey);
+  final customerId = await getActiveCustomerId();
+  if (customerId <= 0) {
+    await prefs.remove(_dismissedOnKey);
+    await prefs.remove(_legacyHiddenOnKey);
+  }
 }
 
 Future<bool> isYearly2027PromoHiddenLocallyToday() async {

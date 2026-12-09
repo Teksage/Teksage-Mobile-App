@@ -23,6 +23,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 
 class UserBookingDetailsPage extends StatefulWidget {
   final List<String> selectedCategories;
@@ -55,6 +56,8 @@ class UserBookingDetailsPage extends StatefulWidget {
 class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
   bool canShareHoroscope = false;
   bool showShareError = false;
+  bool useAccountInviteEmail = true;
+  final TextEditingController inviteEmailController = TextEditingController();
   ProfileService profileService = ProfileService();
   AstrologerConsultationService consultationService =
       AstrologerConsultationService();
@@ -123,6 +126,7 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
 
   @override
   void dispose() {
+    inviteEmailController.dispose();
     _razorpay.clear();
     super.dispose();
   }
@@ -826,6 +830,56 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
                     SizedBox(
                       height: 12,
                     ),
+                    Text(
+                      'Send calendar invite to'.tr,
+                      style: TextStyle(
+                        fontFamily: AppFont.get(FontType.semiBold),
+                        fontSize: util.fontSize14,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Used only for this booking. Not saved on the family member profile.'.tr,
+                      style: TextStyle(
+                        fontFamily: AppFont.get(FontType.medium),
+                        fontSize: util.fontSize12,
+                        color: blackColor.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: Text(
+                            email.isEmpty
+                                ? 'Use my email'.tr
+                                : '${'Use my email'.tr} ($email)',
+                          ),
+                          selected: useAccountInviteEmail,
+                          onSelected: (_) =>
+                              setState(() => useAccountInviteEmail = true),
+                        ),
+                        ChoiceChip(
+                          label: Text('Enter another email'.tr),
+                          selected: !useAccountInviteEmail,
+                          onSelected: (_) =>
+                              setState(() => useAccountInviteEmail = false),
+                        ),
+                      ],
+                    ),
+                    if (!useAccountInviteEmail) ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: inviteEmailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: InputDecoration(
+                          labelText: 'Invite email'.tr,
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -884,6 +938,10 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
                 TimeRange result = convertDateAndTimeRangeToISO(
                     widget.bookingDate, widget.bookingTime);
                 CustomLoader.show(context, loaderColor: astroUserConsultBG);
+                final invite = useAccountInviteEmail
+                    ? email
+                    : inviteEmailController.text.trim();
+                final relatedProfileId = await getActiveRelatedProfileId();
                 var response = await consultationService.astroConsultBooking(
                   startTime: result.startTime,
                   endTime: result.endTime,
@@ -894,6 +952,8 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
                   amount: fee.toInt(),
                   currency: widget.currency == 'INR' ? 'INR' : 'USD',
                   couponId: couponId,
+                  inviteEmail: invite,
+                  relatedProfileId: relatedProfileId,
                 );
                 CustomLoader.hide();
                 print(

@@ -91,7 +91,8 @@ class _CustomMatchTextFieldState extends State<CustomMatchTextField> {
                 controller: widget.controller,
                 keyboardType: TextInputType.text,
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z]')),
+                  // Letters + spaces so full names like "Umar Farook" work.
+                  FilteringTextInputFormatter.allow(RegExp(r"[a-zA-Z ]")),
                 ],
                 onChanged: validateInput,
                 decoration: InputDecoration(

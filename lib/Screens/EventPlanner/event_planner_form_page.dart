@@ -1,8 +1,8 @@
 import 'package:astro_prompt/Components/Common/app_floating_bottom_nav.dart';
 import 'package:astro_prompt/Components/Common/customDropDown.dart';
 import 'package:astro_prompt/Components/Dashboard/LoginDialog.dart';
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Components/EventPlanner/event_planner_header.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:astro_prompt/Model/location_selection_model.dart';
 import 'package:astro_prompt/Screens/EventPlanner/event_planner_results_page.dart';
 import 'package:astro_prompt/Screens/settings/profile_page.dart';
@@ -148,10 +148,9 @@ class _EventPlannerFormPageState extends State<EventPlannerFormPage> {
         'Subscribe to unlock personalized auspicious dates for your life events.'
             .tr,
         'Upgrade Now'.tr,
-        () => showDialog(
-          context: context,
-          barrierColor: Colors.black.withValues(alpha: 0.5),
-          builder: (_) => const SubscribePromptDialog(reDirectHome: true),
+        () => showSubscribePromptDialog(
+          context,
+          reDirectHome: true,
         ),
         iconColor: const Color(0xffF9A825),
       );

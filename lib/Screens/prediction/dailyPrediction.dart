@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'package:astro_prompt/Components/Chat/chatBanner.dart';
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
+import 'package:astro_prompt/Components/Common/app_floating_bottom_nav.dart';
 import 'package:astro_prompt/Components/dailyPredictions/balaContainer.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:astro_prompt/Components/dailyPredictions/predictionContainer.dart';
 import 'package:astro_prompt/Components/dailyPredictions/predictionHeaderAnimation.dart';
 import 'package:astro_prompt/Components/dailyPredictions/quote.dart';
@@ -216,6 +217,9 @@ class _DailyPredictionState extends State<DailyPrediction>
       },
       child: Scaffold(
         backgroundColor: bgColor,
+        extendBody: true,
+        bottomNavigationBar:
+            const AppFloatingBottomNav(popToRootOnTap: true),
         appBar: _isScrolled
             ? AppBar(
                 backgroundColor: mainColor,
@@ -349,19 +353,14 @@ class _DailyPredictionState extends State<DailyPrediction>
                       GestureDetector(
                         onTap: () async {
                           if (!widget.premiumUser) {
-                            // Dialog resolves INR/USD when currency is missing
-                            // (e.g. opened from a push notification).
                             final passed = (widget.currency ?? currency)?.trim();
-                            showDialog(
-                              context: context,
-                              barrierDismissible: true,
+                            await showSubscribePromptDialog(
+                              context,
+                              reDirectHome: false,
+                              currency: (passed != null && passed.isNotEmpty)
+                                  ? passed
+                                  : null,
                               barrierColor: Colors.black.withAlpha(128),
-                              builder: (context) => SubscribePromptDialog(
-                                currency: (passed != null && passed.isNotEmpty)
-                                    ? passed
-                                    : null,
-                                reDirectHome: false,
-                              ),
                             );
                           }
                         },

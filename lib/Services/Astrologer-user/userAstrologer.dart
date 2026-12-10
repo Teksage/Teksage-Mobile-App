@@ -67,6 +67,9 @@ class AstrologerConsultationService {
     }
   }
 
+  /// Server message from the last failed [astroConsultBooking] call.
+  String? lastBookingError;
+
   Future<UserBookingRazorPay?> astroConsultBooking(
       {required String startTime,
       required String endTime,
@@ -79,6 +82,7 @@ class AstrologerConsultationService {
       required String couponId,
       String? inviteEmail,
       int? relatedProfileId}) async {
+    lastBookingError = null;
     try {
       final body = {
         "start_datetime": startTime,
@@ -105,10 +109,19 @@ class AstrologerConsultationService {
         return UserBookingRazorPay.fromJson(data['event']);
       } else {
         print("Error: ${response.reasonPhrase}");
+        try {
+          final detail = json.decode(response.body)['detail'];
+          lastBookingError = detail is String && detail.trim().isNotEmpty
+              ? detail
+              : null;
+        } catch (_) {
+          lastBookingError = null;
+        }
         return null;
       }
     } catch (e) {
       print("ExceptionHere: $e");
+      lastBookingError = null;
       return null;
     }
   }
@@ -142,13 +155,32 @@ class AstrologerConsultationService {
   Future<List<SubscriptionPlanModel>> fetchPremiumPlans() async {
     var response = await APIRequest.getRequest(ApiEndpoint.getSubscriptionPlans);
     if (response.statusCode == 200) {
-      List<dynamic> data = json.decode(response.body);
-      List<SubscriptionPlanModel> plans = data.map((item) => SubscriptionPlanModel.fromJson(item)).where((plan) => plan.serviceType == 'premium').toList();
+      final decoded = json.decode(response.body);
+      final List<dynamic> data;
+      if (decoded is List) {
+        data = decoded;
+      } else if (decoded is Map && decoded['data'] is List) {
+        data = decoded['data'] as List<dynamic>;
+      } else {
+        throw Exception('Unexpected service catalog response');
+      }
+
+      final plans = data
+          .whereType<Map>()
+          .map((item) => SubscriptionPlanModel.fromJson(
+                Map<String, dynamic>.from(item),
+              ))
+          .where((plan) => plan.serviceType.toLowerCase() == 'premium')
+          .where((plan) =>
+              plan.status.isEmpty || plan.status.toLowerCase() == 'active')
+          .toList();
 
       if (Platform.isAndroid) {
-        return plans.where((plan) => plan.os == 'android').toList();
+        return plans
+            .where((plan) => plan.os.toLowerCase() == 'android')
+            .toList();
       } else if (Platform.isIOS) {
-        return plans.where((plan) => plan.os == 'ios').toList();
+        return plans.where((plan) => plan.os.toLowerCase() == 'ios').toList();
       }
 
       return plans;

@@ -24,6 +24,7 @@ import 'package:intl/intl.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
 import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
+import 'package:astro_prompt/Services/Family/family_service.dart';
 
 class UserBookingDetailsPage extends StatefulWidget {
   final List<String> selectedCategories;
@@ -98,6 +99,39 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
     return formattedTime;
   }
 
+  /// Who this consultation is for (multi-profile): the active chip's name and,
+  /// for a family member, their relationship to the account holder.
+  String bookingForName = '';
+  String bookingForRelation = '';
+
+  Future<void> _loadBookingFor() async {
+    final relatedId = await getActiveRelatedProfileId();
+    final active = await getActiveProfileName();
+    var name = '${active.firstName} ${active.lastName}'.trim();
+    var relation = relatedId == null ? 'Self'.tr : '';
+    if (relatedId != null) {
+      try {
+        final members = await FamilyService().listMembers();
+        for (final m in members) {
+          if (m.id == relatedId) {
+            final full = '${m.firstName} ${m.lastName}'.trim();
+            if (full.isNotEmpty) name = full;
+            final r = m.relationship.trim();
+            relation = r.isEmpty
+                ? ''
+                : (r[0].toUpperCase() + r.substring(1)).tr;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() {
+      bookingForName = name;
+      bookingForRelation = relation;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -117,6 +151,7 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
     originalTotalAmount = totalAmount;
     displayPlanFee = fee;
     fetchProfileData();
+    _loadBookingFor();
     _loadPartnerDiscount();
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
@@ -484,6 +519,41 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
                             color: blackColor.withValues(alpha: 0.2),
                             dashWidth: 3,
                           ),
+                          if (bookingForName.isNotEmpty)
+                            Padding(
+                              padding: EdgeInsets.only(top: 12),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: util.width / 2.5,
+                                    child: Text(
+                                      'Booking for'.tr,
+                                      style: TextStyle(
+                                          fontFamily:
+                                              AppFont.get(FontType.medium),
+                                          fontSize: util.fontSize14,
+                                          height: 1.0,
+                                          color: blackColor.withValues(
+                                              alpha: 0.5)),
+                                    ),
+                                  ),
+                                  Text(':  '),
+                                  Expanded(
+                                    child: Text(
+                                      bookingForRelation.isEmpty
+                                          ? bookingForName
+                                          : '$bookingForName ($bookingForRelation)',
+                                      style: TextStyle(
+                                          fontFamily:
+                                              AppFont.get(FontType.semiBold),
+                                          fontSize: util.fontSize14,
+                                          height: 1.2,
+                                          color: blackColor),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           Padding(
                             padding: EdgeInsets.only(bottom: 6, top: 12),
                             child: Row(
@@ -935,12 +1005,17 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
           GestureDetector(
             onTap: () async {
               if (canShareHoroscope) {
-                TimeRange result = convertDateAndTimeRangeToISO(
-                    widget.bookingDate, widget.bookingTime);
-                CustomLoader.show(context, loaderColor: astroUserConsultBG);
                 final invite = useAccountInviteEmail
                     ? email
                     : inviteEmailController.text.trim();
+                if (!useAccountInviteEmail &&
+                    !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(invite)) {
+                  showErrorSnackBar(context, 'Enter a valid invite email.'.tr);
+                  return;
+                }
+                TimeRange result = convertDateAndTimeRangeToISO(
+                    widget.bookingDate, widget.bookingTime);
+                CustomLoader.show(context, loaderColor: astroUserConsultBG);
                 final relatedProfileId = await getActiveRelatedProfileId();
                 var response = await consultationService.astroConsultBooking(
                   startTime: result.startTime,
@@ -984,6 +1059,12 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
                   }
                 } else {
                   print('Booking failed, response is null');
+                  if (!context.mounted) return;
+                  showErrorSnackBar(
+                    context,
+                    consultationService.lastBookingError ??
+                        'Unable to book this slot. Please try again.'.tr,
+                  );
                 }
               } else {
                 setState(() {

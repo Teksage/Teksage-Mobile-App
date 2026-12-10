@@ -11,9 +11,12 @@ String eventPlannerCacheKey({
   required String startDate,
   required String location,
   required String language,
+  int activeCustomerId = 0,
 }) {
+  final owner = userId.trim().isEmpty ? 'guest' : userId.trim();
   final parts = [
-    userId.trim().isEmpty ? 'guest' : userId.trim(),
+    // Results depend on the active chip's chart: keep family profiles separate.
+    activeCustomerId > 0 ? '$owner:p$activeCustomerId' : owner,
     event.trim(),
     startDate.trim(),
     location.trim().toLowerCase(),

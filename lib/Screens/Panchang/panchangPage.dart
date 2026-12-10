@@ -17,9 +17,9 @@ import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/currencyHelper.dart';
+import 'package:astro_prompt/config/Helper/pricing_currency.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
-import 'package:astro_prompt/config/currency.dart';
 import 'package:astro_prompt/config/textConfig.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -135,14 +135,8 @@ class _PanchangPageState extends State<PanchangPage> {
 
   Future<String?> _getCurrency() async {
     CustomLoader.show(context);
-
     try {
-      final permissionGranted =
-          await CurrencyService().requestPermission(context);
-      if (!permissionGranted) return null;
-
-      final currency = await CurrencyService().getCurrency(context);
-      return currency;
+      return await PricingCurrency.ensure(context, showDeniedMessage: false);
     } catch (e) {
       print('Error fetching currency: $e');
       return null;

@@ -39,6 +39,11 @@ class LocalString extends Translations {
           'Save member': 'Save member',
           'Save member...': 'Save member...',
           'Edit family member': 'Edit family member',
+          'Family member updated successfully': 'Family member updated successfully',
+          'Family member added successfully': 'Family member added successfully',
+          'Remove family member?': 'Remove family member?',
+          'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.':
+              'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.',
           'Birth details can only be edited once.': 'Birth details can only be edited once.',
           'Manage family': 'Manage family',
           'Please fill all required fields': 'Please fill all required fields',
@@ -782,6 +787,8 @@ class LocalString extends Translations {
           'Please enter the Date of birth': 'Please enter the Date of birth',
           'Please enter the Time of birth': 'Please enter the Time of birth',
           'Please enter the Place of birth': 'Please enter the Place of birth',
+          'Please enter the Current Location':
+              'Please enter the Current Location',
           'Please select one value': 'Please select one value',
           'Please fill all the required fields':
               'Please fill all the required fields',
@@ -1261,6 +1268,11 @@ class LocalString extends Translations {
           'Save member': 'Save member',
           'Save member...': 'Save member...',
           'Edit family member': 'Edit family member',
+          'Family member updated successfully': 'Family member updated successfully',
+          'Family member added successfully': 'Family member added successfully',
+          'Remove family member?': 'Remove family member?',
+          'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.':
+              'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.',
           'Birth details can only be edited once.': 'Birth details can only be edited once.',
           'Manage family': 'Manage family',
           'Please fill all required fields': 'Please fill all required fields',
@@ -1933,6 +1945,8 @@ class LocalString extends Translations {
           'Please enter the Date of birth': 'பிறந்த தேதியை உள்ளிடவும்.',
           'Please enter the Time of birth': 'பிறந்த நேரத்தை உள்ளிடவும்.',
           'Please enter the Place of birth': 'பிறந்த இடத்தை உள்ளிடவும்.',
+          'Please enter the Current Location':
+              'Please enter the Current Location',
           'Please select one value': 'ஒரு மதிப்பைத் தேர்ந்தெடுக்கவும்.',
           'Please fill all the required fields':
               'கோரப்பட்ட அனைத்து விவரங்களையும் பதிவு செய்யவும்.',
@@ -2501,6 +2515,11 @@ class LocalString extends Translations {
           'Save member': 'Save member',
           'Save member...': 'Save member...',
           'Edit family member': 'Edit family member',
+          'Family member updated successfully': 'Family member updated successfully',
+          'Family member added successfully': 'Family member added successfully',
+          'Remove family member?': 'Remove family member?',
+          'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.':
+              'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.',
           'Birth details can only be edited once.': 'Birth details can only be edited once.',
           'Manage family': 'Manage family',
           'Please fill all required fields': 'Please fill all required fields',
@@ -3168,6 +3187,8 @@ class LocalString extends Translations {
           'Please enter the Time of birth': 'దయచేసి జన్మ సమయాన్ని నమోదు చేయండి',
           'Please enter the Place of birth':
               'దయచేసి జన్మ సమయాన్ని నమోదు చేయండి',
+          'Please enter the Current Location':
+              'Please enter the Current Location',
           'Please select one value': 'దయచేసి ఒక విలువను ఎంచుకోండి',
           'Please fill all the required fields':
               'దయచేసి అవసరమైన అన్ని వివరాలను పూరించండి',
@@ -3724,6 +3745,11 @@ class LocalString extends Translations {
           'Save member': 'Save member',
           'Save member...': 'Save member...',
           'Edit family member': 'Edit family member',
+          'Family member updated successfully': 'Family member updated successfully',
+          'Family member added successfully': 'Family member added successfully',
+          'Remove family member?': 'Remove family member?',
+          'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.':
+              'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.',
           'Birth details can only be edited once.': 'Birth details can only be edited once.',
           'Manage family': 'Manage family',
           'Please fill all required fields': 'Please fill all required fields',
@@ -4390,6 +4416,8 @@ class LocalString extends Translations {
           'Please enter the Date of birth': 'ದಯವಿಟ್ಟು ಜನ್ಮ ದಿನಾಂಕವನ್ನು ನಮೂದಿಸಿ',
           'Please enter the Time of birth': 'ದಯವಿಟ್ಟು ಜನ್ಮ ಸಮಯವನ್ನು ನಮೂದಿಸಿ',
           'Please enter the Place of birth': 'ದಯವಿಟ್ಟು ಜನ್ಮ ಸ್ಥಳವನ್ನು ನಮೂದಿಸಿ',
+          'Please enter the Current Location':
+              'Please enter the Current Location',
           'Please select one value': 'ದಯವಿಟ್ಟು ಒಂದು ಮೌಲ್ಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ',
           'Please fill all the required fields':
               'ದಯವಿಟ್ಟು ಅಗತ್ಯವಿರುವ ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ',
@@ -4949,6 +4977,11 @@ class LocalString extends Translations {
           'Save member': 'Save member',
           'Save member...': 'Save member...',
           'Edit family member': 'Edit family member',
+          'Family member updated successfully': 'Family member updated successfully',
+          'Family member added successfully': 'Family member added successfully',
+          'Remove family member?': 'Remove family member?',
+          'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.':
+              'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.',
           'Birth details can only be edited once.': 'Birth details can only be edited once.',
           'Manage family': 'Manage family',
           'Please fill all required fields': 'Please fill all required fields',
@@ -5616,6 +5649,8 @@ class LocalString extends Translations {
           'Please enter the Date of birth': 'ദയവായി ജനന തീയതി നൽകുക',
           'Please enter the Time of birth': 'ദയവായി ജനന സമയം നൽകുക',
           'Please enter the Place of birth': 'ദയവായി ജനന സ്ഥലം നൽകുക',
+          'Please enter the Current Location':
+              'Please enter the Current Location',
           'Please select one value': 'ദയവായി ഒരു മൂല്യം തിരഞ്ഞെടുക്കുക',
           'Please fill all the required fields':
               'ദയവായി ആവശ്യമായ എല്ലാ ഫീൽഡുകളും പൂരിപ്പിക്കുക',
@@ -6180,6 +6215,11 @@ class LocalString extends Translations {
           'Save member': 'Save member',
           'Save member...': 'Save member...',
           'Edit family member': 'Edit family member',
+          'Family member updated successfully': 'Family member updated successfully',
+          'Family member added successfully': 'Family member added successfully',
+          'Remove family member?': 'Remove family member?',
+          'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.':
+              'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.',
           'Birth details can only be edited once.': 'Birth details can only be edited once.',
           'Manage family': 'Manage family',
           'Please fill all required fields': 'Please fill all required fields',
@@ -6843,6 +6883,8 @@ class LocalString extends Translations {
           'Please enter the Date of birth': 'कृपया जन्म तिथि दर्ज करें',
           'Please enter the Time of birth': 'कृपया जन्म समय दर्ज करें',
           'Please enter the Place of birth': 'कृपया जन्म स्थान दर्ज करें',
+          'Please enter the Current Location':
+              'Please enter the Current Location',
           'Please select one value': 'कृपया एक मान चुनें',
           'Please fill all the required fields': 'कृपया सभी आवश्यक फ़ील्ड भरें',
           'Please Enter the valid Mobile Number':
@@ -7388,6 +7430,11 @@ class LocalString extends Translations {
           'Save member': 'Save member',
           'Save member...': 'Save member...',
           'Edit family member': 'Edit family member',
+          'Family member updated successfully': 'Family member updated successfully',
+          'Family member added successfully': 'Family member added successfully',
+          'Remove family member?': 'Remove family member?',
+          'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.':
+              'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.',
           'Birth details can only be edited once.': 'Birth details can only be edited once.',
           'Manage family': 'Manage family',
           'Please fill all required fields': 'Please fill all required fields',
@@ -8052,6 +8099,8 @@ class LocalString extends Translations {
           'Please enter the Date of birth': 'कृपया जन्मतारीख प्रविष्ट करा',
           'Please enter the Time of birth': 'कृपया जन्माची वेळ प्रविष्ट करा',
           'Please enter the Place of birth': 'कृपया जन्म ठिकाण प्रविष्ट करा',
+          'Please enter the Current Location':
+              'Please enter the Current Location',
           'Please select one value': 'कृपया एक मूल्य निवडा',
           'Please fill all the required fields':
               'कृपया सर्व आवश्यक फील्ड्स भरा',

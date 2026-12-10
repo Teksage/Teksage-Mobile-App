@@ -1,8 +1,7 @@
-import 'dart:io';
 import 'dart:math';
 import 'package:astro_prompt/Components/Dashboard/LoginDialog.dart';
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Components/Predictions/predictionLandingPage.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:astro_prompt/Components/dailyPredictions/predictionHeaderAnimation.dart';
 import 'package:astro_prompt/Model/AstrologerUserConsult/astro_user_events_model.dart';
 import 'package:astro_prompt/Model/match_making_model.dart';
@@ -16,7 +15,6 @@ import 'package:astro_prompt/Components/EventPlanner/event_planner_home_banner.d
 import 'package:astro_prompt/Components/Marathon/marathon_home_banner.dart';
 import 'package:astro_prompt/Services/AstroConnect/astroconnect_popup_prompt.dart';
 import 'package:astro_prompt/Services/Yearly2027Promo/yearly_2027_promo_prompt.dart';
-import 'package:astro_prompt/Components/Home/familyProfileChips.dart';
 import 'package:astro_prompt/Components/Home/partnerDiscountBanner.dart';
 import 'package:astro_prompt/Screens/MatchMaking/matchMakingDetails.dart';
 import 'package:astro_prompt/Screens/MatchMaking/matchMakingPage.dart';
@@ -35,9 +33,7 @@ import 'package:astro_prompt/Services/ProfileService/profileService.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
-import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
-import 'package:astro_prompt/config/Helper/currencyHelper.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/appLanguage.dart';
@@ -417,69 +413,18 @@ class _HomePageState extends State<HomePage>
       return;
     }
 
-    if (subscriptionStatus == 'expired') {
-      if (_isDialogShown) return;
-      _isDialogShown = true;
-      try {
-        await showDialog(
-          context: context,
-          barrierDismissible: true,
-          barrierColor: Colors.black.withAlpha(128),
-          builder: (_) => const SubscribePromptDialog(
-            planStatus: 'expired',
-            reDirectHome: false,
-          ),
-        );
-      } finally {
-        _isDialogShown = false;
-      }
-      return;
-    }
-
-    if (Platform.isIOS) {
-      showDialog(
-        context: context,
-        barrierDismissible: true,
+    if (_isDialogShown) return;
+    _isDialogShown = true;
+    try {
+      await showSubscribePromptDialog(
+        context,
+        reDirectHome: false,
+        planStatus: subscriptionStatus == 'expired' ? 'expired' : null,
+        currency: currency.isNotEmpty ? currency : null,
         barrierColor: Colors.black.withAlpha(128),
-        builder: (_) => const SubscribePromptDialog(
-          reDirectHome: false,
-        ),
       );
-      return;
-    }
-
-    // Only fetch currency if not premium
-    String tempCurrency = currency;
-    await CurrencyHelper.fetchCurrencyIfNeeded(
-      context: context,
-      currentCurrency: tempCurrency,
-      onCurrencyFetched: (fetchedCurrency) {
-        tempCurrency = fetchedCurrency;
-        setState(() {
-          currency = fetchedCurrency;
-        });
-      },
-    );
-
-    if (tempCurrency.isNotEmpty) {
-      if (_isDialogShown) return;
-      _isDialogShown = true;
-      try {
-        await showDialog(
-          context: context,
-          barrierDismissible: true,
-          barrierColor: Colors.black.withAlpha(128),
-          builder: (_) => SubscribePromptDialog(
-            currency: tempCurrency,
-            reDirectHome: false,
-          ),
-        );
-      } finally {
-        _isDialogShown = false;
-      }
-    } else {
-      showErrorSnackBar(
-          context, 'Please enable location permission to access this feature.');
+    } finally {
+      _isDialogShown = false;
     }
   }
 
@@ -559,10 +504,6 @@ class _HomePageState extends State<HomePage>
                             ),
                           ),
                         ),
-                        if (tokenExist) ...[
-                          const FamilyProfileChips(),
-                          const SizedBox(width: 8),
-                        ],
                         GestureDetector(
                           onTap: () {
                             if (tokenExist) {

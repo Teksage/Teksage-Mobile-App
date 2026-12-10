@@ -157,13 +157,30 @@ class _UserLanguageDropDownState extends State<UserLanguageDropDown> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.title,
-          style: TextStyle(
-            color: neutral ? blackColor : blackColor.withValues(alpha: 0.6),
-            fontSize: neutral ? util.fontSize14 : util.fontSize16,
-            height: 1.0,
-            fontFamily: AppFont.get(neutral ? FontType.bold : FontType.medium),
+        RichText(
+          text: TextSpan(
+            children: [
+              TextSpan(
+                text: widget.title,
+                style: TextStyle(
+                  color:
+                      neutral ? blackColor : blackColor.withValues(alpha: 0.6),
+                  fontSize: neutral ? util.fontSize14 : util.fontSize16,
+                  height: 1.0,
+                  fontFamily: AppFont.get(
+                      neutral ? FontType.bold : FontType.medium),
+                ),
+              ),
+              if (widget.isMandatory)
+                TextSpan(
+                  text: ' *',
+                  style: TextStyle(
+                    color: errorColor,
+                    fontSize: neutral ? util.fontSize14 : util.fontSize16,
+                    fontFamily: AppFont.get(FontType.medium),
+                  ),
+                ),
+            ],
           ),
         ),
         SizedBox(

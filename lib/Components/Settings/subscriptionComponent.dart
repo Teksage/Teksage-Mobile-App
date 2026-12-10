@@ -4,6 +4,7 @@ import 'package:astro_prompt/Components/Common/dashedLine.dart';
 import 'package:astro_prompt/Model/AstrologerUserConsult/subscription_model.dart';
 import 'package:astro_prompt/Screens/settings/Subscription/paymentSummary.dart';
 import 'package:astro_prompt/Services/Astrologer-user/userAstrologer.dart';
+import 'package:astro_prompt/Services/SubscriptionService/family_plan_pricing.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
@@ -45,6 +46,10 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
     try {
       premiumPlans = await AstrologerConsultationService().fetchPremiumPlans();
       bool isINR = widget.currency == 'INR';
+      premiumPlans = await applyFamilyMemberPlanPrices(
+        premiumPlans,
+        widget.currency,
+      );
       premiumPlans.sort((a, b) {
         double priceA = isINR ? a.localPlanPrice : a.foreignPlanPrice;
         double priceB = isINR ? b.localPlanPrice : b.foreignPlanPrice;
@@ -52,7 +57,7 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
       });
       if (premiumPlans.isNotEmpty) {
         // selectedIndex = premiumPlans.length > 1 ? 1 : 0;
-        selectedIndex = widget.selectedIndex;
+        selectedIndex = widget.selectedIndex.clamp(0, premiumPlans.length - 1);
         double selectedPrice = isINR
             ? premiumPlans[selectedIndex].localPlanPrice
             : premiumPlans[selectedIndex].foreignPlanPrice;

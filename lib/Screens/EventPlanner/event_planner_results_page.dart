@@ -13,6 +13,7 @@ import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/askAstrologerFlow.dart';
 import 'package:astro_prompt/config/LocallySavedData/eventPlannerCache.dart';
 import 'package:astro_prompt/config/LocallySavedData/userId.dart';
@@ -90,6 +91,7 @@ class _EventPlannerResultsPageState extends State<EventPlannerResultsPage> {
         startDate: widget.startDate,
         location: widget.location,
         language: language,
+        activeCustomerId: await getActiveCustomerId(),
       );
 
       if (_retryToken == 0) {

@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:astro_prompt/Components/Dashboard/LoginDialog.dart';
 import 'package:astro_prompt/Components/Dashboard/LogoutDialog.dart';
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Components/Settings/Rating/rateUsHelper.dart';
 import 'package:astro_prompt/Model/user_model.dart';
 import 'package:astro_prompt/Screens/Chat/chat.dart';
@@ -27,11 +26,11 @@ import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
-import 'package:astro_prompt/config/Helper/currencyHelper.dart';
 import 'package:astro_prompt/config/Helper/profile_currency.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
+import 'package:astro_prompt/config/Helper/subscription_currency.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
-import 'package:astro_prompt/config/currency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -348,57 +347,14 @@ class _SettingsPageState extends State<SettingsPage>
                               return;
                             }
 
-                            if (Platform.isIOS) {
-                              showDialog(
-                                context: context,
-                                barrierDismissible: true,
-                                barrierColor:
-                                    Colors.black.withValues(alpha: 0.5),
-                                builder: (context) =>
-                                    const SubscribePromptDialog(
-                                  reDirectHome: false,
-                                ),
-                              );
-                              return;
-                            }
-
-                            if (currency.isEmpty) {
-                              final permissionGranted = await CurrencyService()
-                                  .requestPermission(context);
-                              if (permissionGranted) {
-                                await CurrencyHelper.fetchCurrencyIfNeeded(
-                                  context: context,
-                                  currentCurrency: '',
-                                  onCurrencyFetched: (newCurrency) =>
-                                      currency = newCurrency,
-                                );
-                              }
-                            }
-
-                            final String safeCurrency = currency;
-                            if (_isPlanExpired()) {
-                              showDialog(
-                                context: context,
-                                barrierDismissible: true,
-                                barrierColor: Colors.black.withAlpha(128),
-                                builder: (_) => SubscribePromptDialog(
-                                  planStatus: 'expired',
-                                  currency: safeCurrency,
-                                  reDirectHome: false,
-                                ),
-                              );
-                            } else {
-                              showDialog(
-                                context: context,
-                                barrierDismissible: true,
-                                barrierColor:
-                                    Colors.black.withValues(alpha: 0.5),
-                                builder: (context) => SubscribePromptDialog(
-                                  reDirectHome: false,
-                                  currency: safeCurrency,
-                                ),
-                              );
-                            }
+                            // Resolve GPS on this page first so the snackbar /
+                            // permission UI is not hidden under the modal.
+                            await showSubscribePromptDialog(
+                              context,
+                              reDirectHome: false,
+                              planStatus:
+                                  _isPlanExpired() ? 'expired' : null,
+                            );
                           },
                           child: Container(
                             height: util.responsiveHeight(0.0555),
@@ -703,55 +659,40 @@ class _SettingsPageState extends State<SettingsPage>
                                   getProfileData();
                                 }
                               } else {
-                                if (currency.isEmpty) {
-                                  final permissionGranted =
-                                      await CurrencyService()
-                                          .requestPermission(context);
-                                  if (permissionGranted) {
-                                    currency = await CurrencyService()
-                                            .getCurrency(context) ??
-                                        '';
-                                  }
+                                // GPS country for INR/USD — same as Unlock Premium /
+                                // Welcome / feature paywalls.
+                                CustomLoader.hide();
+                                final resolved = await SubscriptionCurrency.ensure(
+                                  context,
+                                  preferred: currency,
+                                );
+                                if (resolved == null || resolved.isEmpty) {
+                                  return;
                                 }
-
-                                if (currency.isNotEmpty) {
-                                  if (kDebugMode) {
-                                    print('Curreny: $currency');
-                                  }
-                                  // CustomLoader.show(context);
-                                  // try {
-                                  CustomLoader.hide();
-                                  if (subscriptionData == null) {
-                                    await Get.to(() => SubscriptionDetailsPage(
-                                        selectedIndex: 1, currency: currency));
-                                    getProfileData();
-                                  } else if (_isPlanExpired()) {
-                                    showDialog(
-                                      context: context,
-                                      barrierDismissible: true,
-                                      barrierColor: Colors.black.withAlpha(128),
-                                      builder: (_) => SubscribePromptDialog(
-                                        planStatus: 'expired',
-                                        currency: currency,
-                                        reDirectHome: false,
-                                      ),
-                                    );
-                                  } else {
-                                    await Get.to(() => SubscriptionLandingPage(
-                                          subscriptionData: subscriptionData,
-                                          planData: planData,
-                                          fromSettingPage: true,
-                                          currency: currency,
-                                        ));
-                                    getProfileData();
-                                  }
-                                  // } finally {
-                                  //   CustomLoader.hide();
-                                  // }
+                                currency = resolved;
+                                if (kDebugMode) {
+                                  print('Curreny: $currency');
+                                }
+                                if (subscriptionData == null) {
+                                  await Get.to(() => SubscriptionDetailsPage(
+                                      selectedIndex: 1, currency: currency));
+                                  getProfileData();
+                                } else if (_isPlanExpired()) {
+                                  await showSubscribePromptDialog(
+                                    context,
+                                    planStatus: 'expired',
+                                    currency: currency,
+                                    reDirectHome: false,
+                                    barrierColor: Colors.black.withAlpha(128),
+                                  );
                                 } else {
-                                  CustomLoader.hide();
-                                  showErrorSnackBar(context,
-                                      'Please enable location access to view relevant subscription plans');
+                                  await Get.to(() => SubscriptionLandingPage(
+                                        subscriptionData: subscriptionData,
+                                        planData: planData,
+                                        fromSettingPage: true,
+                                        currency: currency,
+                                      ));
+                                  getProfileData();
                                 }
                               }
                             } finally {

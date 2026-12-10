@@ -7,6 +7,7 @@ import 'package:astro_prompt/Screens/settings/Subscription/paymentSummary.dart';
 import 'package:astro_prompt/Screens/settings/settings_page.dart';
 import 'package:astro_prompt/Services/Astrologer-user/userAstrologer.dart';
 import 'package:astro_prompt/Services/ProfileService/profileService.dart';
+import 'package:astro_prompt/Services/SubscriptionService/family_plan_pricing.dart';
 import 'package:astro_prompt/Services/SubscriptionService/subscriptionService.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
@@ -14,6 +15,7 @@ import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/textConfig.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -77,6 +79,8 @@ class _SubscriptionLandingPageState extends State<SubscriptionLandingPage> {
   String tenureUnit = '';
   Subscription? _subscriptionOverride;
   bool _cancelBusy = false;
+  /// Active family member's name; null on the primary account.
+  String? _memberName;
 
   Subscription get _subscription =>
       _subscriptionOverride ?? widget.subscriptionData;
@@ -86,12 +90,24 @@ class _SubscriptionLandingPageState extends State<SubscriptionLandingPage> {
     super.initState();
     getPendingDays();
     getAllPlans();
+    _loadMemberName();
+  }
+
+  Future<void> _loadMemberName() async {
+    final name = await getActiveFamilyMemberName();
+    if (!mounted || name == null) return;
+    setState(() => _memberName = name);
   }
 
   void getPendingDays() {
     final tValue = widget.planData.tenureValue.toString();
-    final tUnit = widget.planData.tenureCount[0].toUpperCase() +
-        widget.planData.tenureCount.toString().substring(1);
+    // Catalog may store "month" or "months" (family plan) — use singular base.
+    var rawUnit = widget.planData.tenureCount.trim().toLowerCase();
+    if (rawUnit.length > 1 && rawUnit.endsWith('s')) {
+      rawUnit = rawUnit.substring(0, rawUnit.length - 1);
+    }
+    if (rawUnit.isEmpty) rawUnit = 'month';
+    final tUnit = rawUnit[0].toUpperCase() + rawUnit.substring(1);
     final startDate =
         DateTime.parse(_subscription.subscriptionStartDate);
     final endDate = DateTime.parse(_subscription.subscriptionEndDate);
@@ -126,6 +142,10 @@ class _SubscriptionLandingPageState extends State<SubscriptionLandingPage> {
 
   void getAllPlans() async {
     currentPlans = await AstrologerConsultationService().fetchPremiumPlans();
+    currentPlans = await applyFamilyMemberPlanPrices(
+      currentPlans,
+      widget.currency,
+    );
     if (widget.currency == 'INR') {
       currentPlans.sort((a, b) => a.localPlanPrice.compareTo(b.localPlanPrice));
     } else {
@@ -145,8 +165,18 @@ class _SubscriptionLandingPageState extends State<SubscriptionLandingPage> {
       recommendedPlanId = selectedPlan.planId;
     }
     setState(() {
+      // Hide the plan the profile is already on: same id, or the same length
+      // (a member on the ₹49 family 1-month plan must not be offered the
+      // regular 1-month plan as an "upgrade").
+      String unit(String u) => u.trim().toLowerCase().replaceAll(RegExp(r's$'), '');
+      final currentTenureValue = widget.planData.tenureValue;
+      final currentTenureUnit = unit(widget.planData.tenureCount);
       allPlans = currentPlans
-          .where((plan) => plan.planId != _subscription.planId)
+          .where((plan) =>
+              plan.planId != _subscription.planId &&
+              !(currentTenureUnit.isNotEmpty &&
+                  plan.durationValue == currentTenureValue &&
+                  unit(plan.durationUnit) == currentTenureUnit))
           .toList();
       final otherPlanPrices = allPlans.map((plan) => widget.currency == 'INR'
           ? plan.localPlanPrice
@@ -502,12 +532,21 @@ class _SubscriptionLandingPageState extends State<SubscriptionLandingPage> {
                                     SizedBox(
                                       height: 18,
                                     ),
-                                    Text('Your Current Plan'.tr,
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                          maxWidth: util.width * 0.4),
+                                      child: Text(
+                                        _memberName != null
+                                            ? '${'Plan for'.tr} $_memberName'
+                                            : 'Your Current Plan'.tr,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                             fontFamily: 'FontSemiBold',
                                             fontSize: util.fontSize18,
                                             height: 1.0,
                                             color: whiteColor)),
+                                    ),
                                   ],
                                 ),
                                 Container(

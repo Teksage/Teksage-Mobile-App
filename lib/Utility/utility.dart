@@ -152,8 +152,10 @@ class MyUtility {
   /// Matches Home's clearance better than a fixed 100 on tall nav devices.
   double get floatingBottomNavClearance {
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
+    // Extra room for the elevated center profile switcher.
     return responsiveHeight(0.0863) +
         (bottomSafe > 0 ? bottomSafe : 20) +
-        height20;
+        height20 +
+        28;
   }
 }

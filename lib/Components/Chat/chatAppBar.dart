@@ -13,7 +13,7 @@ import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/currencyHelper.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
-import 'package:astro_prompt/config/LocallySavedData/name.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/textConfig.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -522,7 +522,7 @@ class _IosAppBarState extends State<IosAppBar> {
 
   Future<void> fetchUserName() async {
     try {
-      String name = await getUserName();
+      String name = (await getActiveProfileName()).firstName;
       setState(() {
         userName = name;
       });

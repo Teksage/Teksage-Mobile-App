@@ -30,7 +30,6 @@ import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/currencyHelper.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
-import 'package:astro_prompt/config/LocallySavedData/name.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:astro_prompt/config/api_endpoints.dart';
 import 'package:flutter/foundation.dart';
@@ -644,11 +643,12 @@ class _AIChatScreenState extends State<AIChatScreen>
   }
 
   void loadUserInitials() async {
-    String firstName = await getUserName();
-    String lastName = await getLastName();
+    final activeName = await getActiveProfileName();
+    String firstName = activeName.firstName;
+    String lastName = activeName.lastName;
+    String initial(String s) => s.trim().isEmpty ? '' : s.trim()[0];
     setState(() {
-      userInitials =
-          '${firstName.trim()[0]}${lastName.trim()[0]}'.toUpperCase();
+      userInitials = '${initial(firstName)}${initial(lastName)}'.toUpperCase();
     });
   }
 

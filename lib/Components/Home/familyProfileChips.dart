@@ -3,10 +3,11 @@ import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
 import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
+import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Compact home-header profile switcher (dropdown).
+/// Home profile switcher — horizontal chips under the greeting.
 class FamilyProfileChips extends StatefulWidget {
   const FamilyProfileChips({super.key});
 
@@ -16,8 +17,6 @@ class FamilyProfileChips extends StatefulWidget {
 
 class _FamilyProfileChipsState extends State<FamilyProfileChips> {
   final FamilyService _service = FamilyService();
-  final LayerLink _link = LayerLink();
-  OverlayEntry? _overlay;
   List<FamilyMember> _members = [];
   int _activeId = 0;
   bool _loading = true;
@@ -27,12 +26,6 @@ class _FamilyProfileChipsState extends State<FamilyProfileChips> {
   void initState() {
     super.initState();
     _load();
-  }
-
-  @override
-  void dispose() {
-    _removeOverlay();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -45,7 +38,6 @@ class _FamilyProfileChipsState extends State<FamilyProfileChips> {
       _activeId = 0;
     } else {
       _activeId = active;
-      // Backfill relatedProfileId for chips selected before meta included it.
       if (active > 0) {
         FamilyMember? current;
         for (final m in members) {
@@ -75,12 +67,7 @@ class _FamilyProfileChipsState extends State<FamilyProfileChips> {
   }
 
   Future<void> _select(int customerId, {FamilyMember? member}) async {
-    if (_switching) return;
-    if (customerId == _activeId) {
-      _removeOverlay();
-      return;
-    }
-    _removeOverlay();
+    if (_switching || customerId == _activeId) return;
     setState(() => _switching = true);
     CustomLoader.show(context);
 
@@ -102,9 +89,11 @@ class _FamilyProfileChipsState extends State<FamilyProfileChips> {
           lastName: member?.lastName ?? '',
         );
       }
+      // Premium is per profile — clear cache so home reloads from /profile.
+      await savePremiumUser(false);
+      await savePremiumUserId(0);
       await Future<void>.delayed(const Duration(milliseconds: 250));
       if (!mounted) return;
-      // Restart bottom nav/home so predictions and chat refetch.
       await Get.offAllNamed('/home');
     } finally {
       CustomLoader.hide();
@@ -112,237 +101,112 @@ class _FamilyProfileChipsState extends State<FamilyProfileChips> {
     }
   }
 
-  void _removeOverlay() {
-    _overlay?.remove();
-    _overlay = null;
-  }
-
-  String get _activeLabel {
-    if (_activeId == 0) return 'Primary'.tr;
-    FamilyMember? m;
-    for (final e in _members) {
-      if (e.customerId == _activeId) {
-        m = e;
-        break;
-      }
-    }
-    if (m == null) return 'Primary'.tr;
-    return m.firstName.isNotEmpty ? m.firstName : m.displayName;
-  }
-
-  void _toggleMenu() {
-    if (_switching) return;
-    if (_overlay != null) {
-      _removeOverlay();
-      return;
-    }
-    final overlay = Overlay.of(context);
-    _overlay = OverlayEntry(
-      builder: (context) {
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: _removeOverlay,
-                behavior: HitTestBehavior.translucent,
-                child: const SizedBox.expand(),
-              ),
-            ),
-            CompositedTransformFollower(
-              link: _link,
-              showWhenUnlinked: false,
-              offset: const Offset(0, 40),
-              child: Material(
-                color: Colors.transparent,
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 220),
-                    child: _menuPanel(),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-    overlay.insert(_overlay!);
-  }
-
-  Widget _menuPanel() {
-    return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: whiteColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: blackColor.withValues(alpha: 0.06)),
-        boxShadow: [
-          BoxShadow(
-            color: blackColor.withValues(alpha: 0.12),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-            child: Text(
-              'Switch profile'.tr,
-              style: TextStyle(
-                fontFamily: AppFont.get(FontType.medium),
-                fontSize: 11,
-                color: blackColor.withValues(alpha: 0.4),
-              ),
-            ),
-          ),
-          _option(
-            label: 'Primary'.tr,
-            initials: 'P',
-            selected: _activeId == 0,
-            badge: 0,
-            onTap: () => _select(0),
-          ),
-          ..._members.map((m) {
-            final cid = m.customerId ?? 0;
-            final label =
-                m.firstName.isNotEmpty ? m.firstName : m.displayName;
-            final initials =
-                '${m.firstName.isNotEmpty ? m.firstName[0] : '?'}${m.lastName.isNotEmpty ? m.lastName[0] : ''}'
-                    .toUpperCase();
-            return _option(
-              label: label,
-              initials: initials,
-              selected: _activeId == cid && cid > 0,
-              badge: m.pendingAnswersCount,
-              onTap: () => _select(cid, member: m),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _option({
-    required String label,
-    required String initials,
-    required bool selected,
-    required int badge,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? homeScreenMint.withValues(alpha: 0.55) : null,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? mainColor : blackColor.withValues(alpha: 0.05),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                initials,
-                style: TextStyle(
-                  fontFamily: AppFont.get(FontType.bold),
-                  fontSize: 10,
-                  color: selected ? whiteColor : blackColor,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppFont.get(FontType.semiBold),
-                  fontSize: 13,
-                  color: selected ? mainColor : blackColor,
-                ),
-              ),
-            ),
-            if (badge > 0)
-              Container(
-                margin: const EdgeInsets.only(right: 6),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: errorColor,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  badge > 9 ? '9+' : '$badge',
-                  style: const TextStyle(color: Colors.white, fontSize: 10),
-                ),
-              ),
-            if (selected) Icon(Icons.check, size: 16, color: mainColor),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_loading || _members.isEmpty) return const SizedBox.shrink();
 
-    return CompositedTransformTarget(
-      link: _link,
-      child: Material(
-        color: whiteColor,
-        shape: StadiumBorder(
-          side: BorderSide(color: blackColor.withValues(alpha: 0.18)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Switch profile'.tr,
+          style: TextStyle(
+            fontFamily: AppFont.get(FontType.medium),
+            fontSize: 11,
+            color: blackColor.withValues(alpha: 0.45),
+          ),
         ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: _toggleMenu,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _chip(
+                label: 'Primary'.tr,
+                selected: _activeId == 0,
+                badge: 0,
+                onTap: () => _select(0),
+              ),
+              ..._members.map((m) {
+                final cid = m.customerId ?? 0;
+                final label =
+                    m.firstName.isNotEmpty ? m.firstName : m.displayName;
+                return Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _chip(
+                    label: label,
+                    selected: _activeId == cid && cid > 0,
+                    badge: m.pendingAnswersCount,
+                    onTap: () => _select(cid, member: m),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _chip({
+    required String label,
+    required bool selected,
+    required int badge,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: selected ? mainColor.withValues(alpha: 0.12) : whiteColor,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? mainColor : blackColor.withValues(alpha: 0.18),
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: _switching ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected)
                 Container(
                   width: 6,
                   height: 6,
+                  margin: const EdgeInsets.only(right: 6),
                   decoration: const BoxDecoration(
                     color: mainColor,
                     shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(width: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 88),
-                  child: Text(
-                    _activeLabel,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: AppFont.get(FontType.semiBold),
-                      fontSize: 12,
-                      color: blackColor,
-                    ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 110),
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppFont.get(FontType.semiBold),
+                    fontSize: 12,
+                    color: selected ? mainColor : blackColor,
                   ),
                 ),
-                const SizedBox(width: 2),
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 18,
-                  color: blackColor.withValues(alpha: 0.45),
+              ),
+              if (badge > 0) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: errorColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    badge > 9 ? '9+' : '$badge',
+                    style: const TextStyle(color: Colors.white, fontSize: 10),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),

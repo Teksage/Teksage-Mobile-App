@@ -39,7 +39,13 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
   String _pobFull = '';
   String _locationFull = '';
   String _relationship = '';
+  String _firstError = '';
+  String _lastError = '';
   String _relationshipError = '';
+  String _dobError = '';
+  String _tobError = '';
+  String _pobError = '';
+  String _locationError = '';
   DateTime? _dob;
   TimeOfDay? _tob;
   bool _busy = false;
@@ -87,8 +93,18 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
     super.dispose();
   }
 
+  void _showBirthLockedHint() {
+    showInfoSnackBar(
+      context,
+      'Birth details can only be edited once.'.tr,
+    );
+  }
+
   Future<void> _pickDob() async {
-    if (_birthLocked) return;
+    if (_birthLocked) {
+      _showBirthLockedHint();
+      return;
+    }
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
@@ -96,39 +112,89 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
       firstDate: DateTime(1900),
       lastDate: now,
     );
-    if (picked != null) setState(() => _dob = picked);
+    if (picked != null) {
+      setState(() {
+        _dob = picked;
+        _dobError = '';
+      });
+    }
   }
 
   Future<void> _pickTob() async {
-    if (_birthLocked) return;
+    if (_birthLocked) {
+      _showBirthLockedHint();
+      return;
+    }
     final picked = await showTimePicker(
       context: context,
       initialTime: _tob ?? const TimeOfDay(hour: 12, minute: 0),
     );
-    if (picked != null) setState(() => _tob = picked);
+    if (picked != null) {
+      setState(() {
+        _tob = picked;
+        _tobError = '';
+      });
+    }
   }
 
-  Future<void> _save() async {
+  bool _validate() {
     final birthPlace =
         _pobFull.trim().isNotEmpty ? _pobFull.trim() : _pob.text.trim();
     final currentPlace = _locationFull.trim().isNotEmpty
         ? _locationFull.trim()
-        : (_location.text.trim().isNotEmpty
-            ? _location.text.trim()
-            : birthPlace);
+        : _location.text.trim();
 
-    if (_first.text.trim().isEmpty ||
-        _last.text.trim().isEmpty ||
-        _dob == null ||
-        _tob == null ||
-        birthPlace.isEmpty) {
-      showErrorSnackBar(context, 'Please fill all required fields'.tr);
-      return;
+    final firstError =
+        _first.text.trim().isEmpty ? 'Please Enter the First Name'.tr : '';
+    final lastError =
+        _last.text.trim().isEmpty ? 'Please Enter the Second Name'.tr : '';
+    final relationshipError =
+        _relationship.trim().isEmpty ? 'Select a relationship.'.tr : '';
+    final dobError =
+        _dob == null ? 'Please enter the Date of birth'.tr : '';
+    final tobError =
+        _tob == null ? 'Please enter the Time of birth'.tr : '';
+    final pobError =
+        birthPlace.isEmpty ? 'Please enter the Place of birth'.tr : '';
+    final locationError =
+        currentPlace.isEmpty ? 'Please enter the Current Location'.tr : '';
+
+    setState(() {
+      _firstError = firstError;
+      _lastError = lastError;
+      _relationshipError = relationshipError;
+      _dobError = dobError;
+      _tobError = tobError;
+      _pobError = pobError;
+      _locationError = locationError;
+    });
+
+    final ok = firstError.isEmpty &&
+        lastError.isEmpty &&
+        relationshipError.isEmpty &&
+        dobError.isEmpty &&
+        tobError.isEmpty &&
+        pobError.isEmpty &&
+        locationError.isEmpty;
+
+    if (!ok) {
+      showErrorSnackBar(
+        context,
+        'Please fill all the required fields'.tr,
+      );
     }
-    if (_relationship.trim().isEmpty) {
-      setState(() => _relationshipError = 'Select a relationship.'.tr);
-      return;
-    }
+    return ok;
+  }
+
+  Future<void> _save() async {
+    if (!_validate()) return;
+
+    final birthPlace =
+        _pobFull.trim().isNotEmpty ? _pobFull.trim() : _pob.text.trim();
+    final currentPlace = _locationFull.trim().isNotEmpty
+        ? _locationFull.trim()
+        : _location.text.trim();
+
     setState(() => _busy = true);
     try {
       final dob =
@@ -152,7 +218,9 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
       if (!mounted) return;
       showSuccessSnackBar(
         context,
-        _isEdit ? 'Edit family member'.tr : 'Add family member'.tr,
+        _isEdit
+            ? 'Family member updated successfully'.tr
+            : 'Family member added successfully'.tr,
       );
       Get.back();
     } catch (e) {
@@ -201,19 +269,33 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
           _labeled(
             label: 'First name'.tr,
             labelStyle: labelStyle,
+            mandatory: true,
+            errorText: _firstError,
             child: TextField(
               controller: _first,
               style: inputStyle,
-              decoration: _outline(),
+              decoration: _outline(hasError: _firstError.isNotEmpty),
+              onChanged: (_) {
+                if (_firstError.isNotEmpty) {
+                  setState(() => _firstError = '');
+                }
+              },
             ),
           ),
           _labeled(
             label: 'Last name'.tr,
             labelStyle: labelStyle,
+            mandatory: true,
+            errorText: _lastError,
             child: TextField(
               controller: _last,
               style: inputStyle,
-              decoration: _outline(),
+              decoration: _outline(hasError: _lastError.isNotEmpty),
+              onChanged: (_) {
+                if (_lastError.isNotEmpty) {
+                  setState(() => _lastError = '');
+                }
+              },
             ),
           ),
           UserLanguageDropDown(
@@ -243,11 +325,15 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
           _labeled(
             label: 'Date of birth'.tr,
             labelStyle: labelStyle,
+            mandatory: true,
+            errorText: _dobError,
             child: InkWell(
               onTap: _pickDob,
               borderRadius: BorderRadius.circular(12),
               child: InputDecorator(
                 decoration: _outline(
+                  hasError: _dobError.isNotEmpty,
+                  readOnly: _birthLocked,
                   suffix: Icon(
                     Icons.calendar_today_outlined,
                     size: 18,
@@ -270,11 +356,15 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
           _labeled(
             label: 'Time of birth'.tr,
             labelStyle: labelStyle,
+            mandatory: true,
+            errorText: _tobError,
             child: InkWell(
               onTap: _pickTob,
               borderRadius: BorderRadius.circular(12),
               child: InputDecorator(
                 decoration: _outline(
+                  hasError: _tobError.isNotEmpty,
+                  readOnly: _birthLocked,
                   suffix: Icon(
                     Icons.access_time_rounded,
                     size: 20,
@@ -297,26 +387,55 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
             textController: _pob,
             enableEdit: !_birthLocked,
             isMandatory: true,
+            errorFlag: _pobError.isNotEmpty,
+            onTapRestricted: _showBirthLockedHint,
             onLocationChanged: (LocationSelection location) {
               setState(() {
                 _pob.text = location.selectedText;
                 _pobFull = location.displayText;
+                _pobError = '';
               });
             },
           ),
+          if (_pobError.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '$_pobError *',
+                style: TextStyle(
+                  fontFamily: AppFont.get(FontType.medium),
+                  fontSize: util.fontSize11,
+                  color: errorColor,
+                ),
+              ),
+            ),
           const SizedBox(height: 10),
           CustomDropDown(
             title: 'Current Location'.tr,
             textController: _location,
             enableEdit: true,
-            isMandatory: false,
+            isMandatory: true,
+            errorFlag: _locationError.isNotEmpty,
             onLocationChanged: (LocationSelection location) {
               setState(() {
                 _location.text = location.selectedText;
                 _locationFull = location.displayText;
+                _locationError = '';
               });
             },
           ),
+          if (_locationError.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '$_locationError *',
+                style: TextStyle(
+                  fontFamily: AppFont.get(FontType.medium),
+                  fontSize: util.fontSize11,
+                  color: errorColor,
+                ),
+              ),
+            ),
           if (_birthLocked) ...[
             const SizedBox(height: 8),
             Text(
@@ -353,36 +472,71 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
     required String label,
     required TextStyle labelStyle,
     required Widget child,
+    bool mandatory = false,
+    String errorText = '',
   }) {
+    final util = MyUtility(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: labelStyle),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(text: label, style: labelStyle),
+                if (mandatory)
+                  TextSpan(
+                    text: ' *',
+                    style: labelStyle.copyWith(color: errorColor),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 6),
           child,
+          if (errorText.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Text(
+              '$errorText *',
+              style: TextStyle(
+                fontFamily: AppFont.get(FontType.medium),
+                fontSize: util.fontSize11,
+                color: errorColor,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  InputDecoration _outline({Widget? suffix}) {
+  InputDecoration _outline({
+    Widget? suffix,
+    bool hasError = false,
+    bool readOnly = false,
+  }) {
+    final borderColor =
+        hasError ? errorColor : blackColor.withValues(alpha: 0.12);
     return InputDecoration(
       filled: true,
-      fillColor: whiteColor,
+      fillColor: readOnly ? notEditable : whiteColor,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: blackColor.withValues(alpha: 0.12)),
+        borderSide: BorderSide(color: borderColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: blackColor.withValues(alpha: 0.12)),
+        borderSide: BorderSide(color: borderColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: mainColor),
+        borderSide: BorderSide(
+          color: readOnly
+              ? borderColor
+              : (hasError ? errorColor : mainColor),
+        ),
       ),
       suffixIcon: suffix,
     );

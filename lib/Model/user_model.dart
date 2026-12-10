@@ -114,13 +114,13 @@ class Subscription {
 
   factory Subscription.fromJson(Map<String, dynamic> json) {
     return Subscription(
-      id: json['id'],
-      userId: json['user_id'],
+      id: json['id'] ?? 0,
+      userId: json['user_id'] ?? 0,
       planId: json['plan_id'],
       couponId: json['coupon_id'],
-      subscriptionStartDate: json['subscription_start_date'],
-      subscriptionEndDate: json['subscription_end_date'],
-      planStatus: json['plan_status'],
+      subscriptionStartDate: json['subscription_start_date'] ?? '',
+      subscriptionEndDate: json['subscription_end_date'] ?? '',
+      planStatus: json['plan_status'] ?? '',
       isAutoPay: json['is_auto_pay'],
       autoPayStatus: json['auto_pay_status'],
     ); //auto_pay_status
@@ -156,17 +156,19 @@ class PlanDetails {
 
   factory PlanDetails.fromJson(Map<String, dynamic> json) {
     return PlanDetails(
-      planId: json['plan_id'],
-      planName: json['plan_name'],
-      localPlanPrice: (json['local_plan_price'] as num).toDouble(),
-      foreignPlanPrice: (json['foreign_plan_price'] as num).toDouble(),
-      createdAt: json['created_at'],
-      updatedAt: json['updated_at'],
-      status: json['status'],
+      planId: json['plan_id'] ?? 0,
+      planName: json['plan_name'] ?? '',
+      localPlanPrice: (json['local_plan_price'] as num?)?.toDouble() ?? 0,
+      foreignPlanPrice: (json['foreign_plan_price'] as num?)?.toDouble() ?? 0,
+      // Family ₹49 catalog row may have NULL timestamps — must not break
+      // profile parsing (member would look unsubscribed after paying).
+      createdAt: json['created_at'] ?? '',
+      updatedAt: json['updated_at'] ?? '',
+      status: json['status'] ?? '',
       planServices: List<int>.from(json['plan_services'] ?? []),
-      planType: json['plan_type'],
-      tenureValue: json['tenure_value'],
-      tenureCount: json['tenure_count'],
+      planType: json['plan_type'] ?? '',
+      tenureValue: json['tenure_value'] ?? 1,
+      tenureCount: json['tenure_count'] ?? 'month',
     );
   }
 }

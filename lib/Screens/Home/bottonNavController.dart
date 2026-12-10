@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:astro_prompt/Components/Dashboard/LoginDialog.dart';
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
-import 'package:astro_prompt/config/currency.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:astro_prompt/Services/ProfileService/profileService.dart';
 import 'package:astro_prompt/Screens/settings/profile_page.dart';
 
@@ -50,7 +49,7 @@ class BottomNavController extends GetxController {
       if (token.isEmpty) {
         CustomLoader.hide();
         if (_screenActive && (Get.context != null) && (Get.context!.mounted)) {
-          await _showDialog(const LoginPromptDialog(reDirectHome: true));
+          await _showLoginPrompt();
         }
         return false;
       }
@@ -71,7 +70,7 @@ class BottomNavController extends GetxController {
           // Hide loader before showing dialog
           CustomLoader.hide();
           if (_screenActive && (Get.context != null) && (Get.context!.mounted)) {
-            await _showDialog(const SubscribePromptDialog(reDirectHome: true, planStatus: 'expired'));
+            await _openSubscribePrompt(planStatus: 'expired');
           }
           return false;
         }
@@ -89,16 +88,10 @@ class BottomNavController extends GetxController {
       final premium = isPremiumUser.value || await getUserPremium();
       isPremiumUser.value = premium;
       if (!premium) {
-        final currency = await CurrencyService().getCurrency(Get.context!);
         CustomLoader.hide();
-
-        if (_screenActive && currency != null && currency.isNotEmpty) {
-          await _showDialog(SubscribePromptDialog(
-            currency: currency,
-            reDirectHome: true,
-          ));
+        if (_screenActive && (Get.context != null) && (Get.context!.mounted)) {
+          await _openSubscribePrompt();
         }
-
         return false;
       }
 
@@ -111,17 +104,35 @@ class BottomNavController extends GetxController {
     }
   }
 
-  Future<void> _showDialog(Widget dialog) async {
+  Future<void> _showLoginPrompt() async {
     if (_dialogShown) return;
     _dialogShown = true;
-
     try {
       if (Get.context?.mounted ?? false) {
         await showDialog(
           context: Get.context!,
           barrierDismissible: true,
           barrierColor: Colors.black.withAlpha(50),
-          builder: (_) => dialog,
+          builder: (_) => const LoginPromptDialog(reDirectHome: true),
+        );
+      }
+    } catch (e) {
+      debugPrint('Dialog error: $e');
+    } finally {
+      _dialogShown = false;
+    }
+  }
+
+  Future<void> _openSubscribePrompt({String? planStatus}) async {
+    if (_dialogShown) return;
+    _dialogShown = true;
+    try {
+      if (Get.context?.mounted ?? false) {
+        await showSubscribePromptDialog(
+          Get.context!,
+          reDirectHome: true,
+          planStatus: planStatus,
+          barrierColor: Colors.black.withAlpha(50),
         );
       }
     } catch (e) {

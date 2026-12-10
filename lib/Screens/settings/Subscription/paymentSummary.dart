@@ -29,7 +29,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
-import 'package:astro_prompt/config/Helper/profile_currency.dart';
+import 'package:astro_prompt/config/Helper/pricing_currency.dart';
 
 class SubscriptionPaymentSummaryPage extends StatefulWidget {
   final SubscriptionPlanModel premiumPlan;
@@ -117,15 +117,13 @@ class _SubscriptionPaymentSummaryPageState
 
   Future<void> _bootstrap() async {
     if (widget.currency.trim().isEmpty) {
-      try {
-        final resolved = await ProfileCurrency.resolve();
-        if (!mounted) return;
+      final resolved = await PricingCurrency.ensure(context);
+      if (!mounted) return;
+      if (resolved != null && resolved.isNotEmpty) {
         setState(() {
           payCurrency = resolved;
           _applyPlanPricing();
         });
-      } catch (_) {
-        // Keep INR fallback from initState.
       }
     }
     fetchProfileData();

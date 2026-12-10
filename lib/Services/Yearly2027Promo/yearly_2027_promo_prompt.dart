@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Components/Home/yearly_2027_promo_sheet.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:astro_prompt/Components/Predictions/predictionLandingPage.dart';
 import 'package:astro_prompt/Model/yearly_2027_promo_model.dart';
 import 'package:astro_prompt/Services/PredictionService/predictionService.dart';
@@ -150,11 +150,9 @@ class Yearly2027PromoPrompt {
   static Future<void> _openUpgrade(BuildContext context) async {
     await dismissForToday();
     if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => const SubscribePromptDialog(
-        reDirectHome: true,
-      ),
+    await showSubscribePromptDialog(
+      context,
+      reDirectHome: true,
     );
   }
 
@@ -189,11 +187,9 @@ class Yearly2027PromoPrompt {
       return;
     }
 
-    await showDialog<void>(
-      context: context,
-      builder: (_) => const SubscribePromptDialog(
-        reDirectHome: true,
-      ),
+    await showSubscribePromptDialog(
+      context,
+      reDirectHome: true,
     );
   }
 }

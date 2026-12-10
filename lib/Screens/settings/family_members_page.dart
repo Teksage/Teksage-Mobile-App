@@ -1,4 +1,4 @@
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
+import 'package:astro_prompt/Controllers/family_profile_controller.dart';
 import 'package:astro_prompt/Screens/settings/add_family_member_page.dart';
 import 'package:astro_prompt/Services/Family/family_service.dart';
 import 'package:astro_prompt/Services/ProfileService/profileService.dart';
@@ -6,6 +6,7 @@ import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -53,6 +54,9 @@ class _FamilyMembersPageState extends State<FamilyMembersPage> {
         _members = rows;
         _loading = false;
       });
+      if (Get.isRegistered<FamilyProfileController>()) {
+        await Get.find<FamilyProfileController>().refreshMembers();
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -74,6 +78,60 @@ class _FamilyMembersPageState extends State<FamilyMembersPage> {
   }
 
   Future<void> _remove(FamilyMember m) async {
+    final name = m.displayName.isNotEmpty
+        ? m.displayName
+        : '${m.firstName} ${m.lastName}'.trim();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: whiteColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'Remove family member?'.tr,
+            style: TextStyle(
+              fontFamily: AppFont.get(FontType.bold),
+              fontSize: 16,
+            ),
+          ),
+          content: Text(
+            'Are you sure you want to remove @name? If they have an active Premium plan, it will also be removed.'
+                .trParams({'name': name.isEmpty ? 'Family'.tr : name}),
+            style: TextStyle(
+              fontFamily: AppFont.get(FontType.medium),
+              fontSize: 14,
+              height: 1.35,
+              color: blackColor.withValues(alpha: 0.75),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(
+                'Cancel'.tr,
+                style: TextStyle(
+                  fontFamily: AppFont.get(FontType.semiBold),
+                  color: blackColor.withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(
+                'Remove'.tr,
+                style: TextStyle(
+                  fontFamily: AppFont.get(FontType.semiBold),
+                  color: errorColor,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
     try {
       await _service.deleteMember(m.id);
       await _load();
@@ -86,14 +144,10 @@ class _FamilyMembersPageState extends State<FamilyMembersPage> {
     }
   }
 
-  void _openSubscribe() {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: 0.5),
-      builder: (context) => const SubscribePromptDialog(
-        reDirectHome: false,
-      ),
+  Future<void> _openSubscribe() async {
+    await showSubscribePromptDialog(
+      context,
+      reDirectHome: false,
     );
   }
 
@@ -120,7 +174,9 @@ class _FamilyMembersPageState extends State<FamilyMembersPage> {
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                if (!_isPremium)
+                // Like the website: members already created stay listed when
+                // the primary's Premium lapses; only adding new ones is gated.
+                if (!_isPremium && _members.isEmpty)
                   _premiumGate()
                 else ...[
                   Row(
@@ -134,7 +190,7 @@ class _FamilyMembersPageState extends State<FamilyMembersPage> {
                           ),
                         ),
                       ),
-                      if (_members.length < 3)
+                      if (_isPremium && _members.length < 3)
                         TextButton(
                           onPressed: _add,
                           child: Text(
@@ -144,6 +200,17 @@ class _FamilyMembersPageState extends State<FamilyMembersPage> {
                         ),
                     ],
                   ),
+                  if (!_isPremium)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Active Premium is required to add a family member.'.tr,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: blackColor.withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   if (_members.isEmpty)
                     _emptyPremium()

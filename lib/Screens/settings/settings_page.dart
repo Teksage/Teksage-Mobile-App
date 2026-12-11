@@ -30,6 +30,7 @@ import 'package:astro_prompt/config/Helper/profile_currency.dart';
 import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:astro_prompt/config/Helper/subscription_currency.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -59,6 +60,8 @@ class _SettingsPageState extends State<SettingsPage>
   var planData;
   var userNotifyData;
   String currency = '';
+  /// A family member chip is active: hide account-only rows.
+  bool _memberActive = false;
 
   bool _isPlanExpired() {
     try {
@@ -79,7 +82,14 @@ class _SettingsPageState extends State<SettingsPage>
     )..repeat(reverse: true);
     _animation = Tween<double>(begin: -5, end: 0)
         .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    _loadMemberActive();
     checkAccessToken();
+  }
+
+  Future<void> _loadMemberActive() async {
+    final active = await getActiveCustomerId() > 0;
+    if (!mounted) return;
+    setState(() => _memberActive = active);
   }
 
   Future<void> checkAccessToken() async {
@@ -243,7 +253,7 @@ class _SettingsPageState extends State<SettingsPage>
                   SizedBox(
                     height: util.height30,
                   ),
-                  //Profile
+                  //Profile — member sees and edits their own details
                   Column(
                     children: [
                       GestureDetector(
@@ -412,7 +422,8 @@ class _SettingsPageState extends State<SettingsPage>
                         ),
                       ],
                     ),
-                  //WhatsApp Updates
+                  //WhatsApp Updates — account holder only
+                  if (!_memberActive)
                   Column(
                     children: [
                       GestureDetector(
@@ -545,7 +556,8 @@ class _SettingsPageState extends State<SettingsPage>
                       ),
                     ],
                   ),
-                  // Family members
+                  // Family members — account holder only
+                  if (!_memberActive)
                   Column(
                     children: [
                       GestureDetector(
@@ -1099,8 +1111,8 @@ class _SettingsPageState extends State<SettingsPage>
                       ),
                     ],
                   ),
-                  //Delete Account
-                  if (tokenExist)
+                  //Delete Account — account holder only
+                  if (tokenExist && !_memberActive)
                     Column(
                       children: [
                         SizedBox(

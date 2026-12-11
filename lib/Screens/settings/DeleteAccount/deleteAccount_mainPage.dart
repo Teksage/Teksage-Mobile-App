@@ -6,6 +6,7 @@ import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
+import 'package:astro_prompt/Components/Common/primary_only_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -30,7 +31,10 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   String deleteReason = '';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      PrimaryOnlyGate(builder: _buildPage);
+
+  Widget _buildPage(BuildContext context) {
     final util = MyUtility(context);
 
     return Scaffold(

@@ -2,6 +2,7 @@ import 'package:astro_prompt/Components/Common/customDropDown.dart';
 import 'package:astro_prompt/Components/Consultation-User/LanguageDropDown.dart';
 import 'package:astro_prompt/Model/location_selection_model.dart';
 import 'package:astro_prompt/Services/Family/family_service.dart';
+import 'package:astro_prompt/Services/ProfileService/profileService.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
@@ -49,6 +50,12 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
   DateTime? _dob;
   TimeOfDay? _tob;
   bool _busy = false;
+  // Rasi / Nakshatram, filled from birth details like the profile page.
+  final _rashi = TextEditingController();
+  final _nakshatra = TextEditingController();
+  bool _rashiBusy = false;
+  String _rashiError = '';
+  int _rashiRequest = 0;
 
   bool get _isEdit => widget.member != null;
   bool get _birthLocked => (widget.member?.birthEditCount ?? 0) >= 1;
@@ -67,6 +74,53 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
     _locationFull = m.preferredLocation;
     _dob = _parseDob(m.dateOfBirth);
     _tob = _parseTob(m.timeOfBirth);
+    _rashi.text = m.rashi ?? '';
+    _nakshatra.text = m.nakshatra ?? '';
+  }
+
+  /// Fetch Rasi / Nakshatram once date, time and place of birth are all set.
+  Future<void> _refreshRashi() async {
+    final place =
+        _pobFull.trim().isNotEmpty ? _pobFull.trim() : _pob.text.trim();
+    if (_dob == null || _tob == null || place.isEmpty) return;
+    final requestId = ++_rashiRequest;
+    setState(() {
+      _rashiBusy = true;
+      _rashiError = '';
+    });
+    final dob =
+        '${_dob!.year.toString().padLeft(4, '0')}-${_dob!.month.toString().padLeft(2, '0')}-${_dob!.day.toString().padLeft(2, '0')}';
+    final tob =
+        '${_tob!.hour.toString().padLeft(2, '0')}:${_tob!.minute.toString().padLeft(2, '0')}';
+    final currentPlace = _locationFull.trim().isNotEmpty
+        ? _locationFull.trim()
+        : _location.text.trim();
+    try {
+      final response = await ProfileService().fetchRashiNakshatra(
+        preferredLocation: currentPlace,
+        dateOfBirth: dob,
+        timeOfBirth: tob,
+        birthLocation: place,
+      );
+      if (!mounted || requestId != _rashiRequest) return;
+      setState(() {
+        if (response['success'] == true) {
+          _rashi.text = (response['data']['rashi'] ?? '').toString();
+          _nakshatra.text = (response['data']['nakshatra'] ?? '').toString();
+        } else {
+          _rashiError =
+              'Could not update Rasi/Nakshatram. Check birth details.'.tr;
+        }
+      });
+    } catch (_) {
+      if (!mounted || requestId != _rashiRequest) return;
+      setState(() => _rashiError =
+          'Could not update Rasi/Nakshatram. Check birth details.'.tr);
+    } finally {
+      if (mounted && requestId == _rashiRequest) {
+        setState(() => _rashiBusy = false);
+      }
+    }
   }
 
   DateTime? _parseDob(String? raw) {
@@ -90,6 +144,8 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
     _last.dispose();
     _pob.dispose();
     _location.dispose();
+    _rashi.dispose();
+    _nakshatra.dispose();
     super.dispose();
   }
 
@@ -117,6 +173,7 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
         _dob = picked;
         _dobError = '';
       });
+      _refreshRashi();
     }
   }
 
@@ -134,6 +191,7 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
         _tob = picked;
         _tobError = '';
       });
+      _refreshRashi();
     }
   }
 
@@ -395,6 +453,7 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
                 _pobFull = location.displayText;
                 _pobError = '';
               });
+              _refreshRashi();
             },
           ),
           if (_pobError.isNotEmpty)
@@ -434,6 +493,58 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
                   fontSize: util.fontSize11,
                   color: errorColor,
                 ),
+              ),
+            ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: _labeled(
+                  label: 'Rasi'.tr,
+                  labelStyle: labelStyle,
+                  child: TextField(
+                    controller: _rashi,
+                    readOnly: true,
+                    style: inputStyle,
+                    decoration: _outline(readOnly: true).copyWith(
+                      hintText: 'Rasi'.tr,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _labeled(
+                  label: 'Nakshatram'.tr,
+                  labelStyle: labelStyle,
+                  child: TextField(
+                    controller: _nakshatra,
+                    readOnly: true,
+                    style: inputStyle,
+                    decoration: _outline(readOnly: true).copyWith(
+                      hintText: 'Nakshatram'.tr,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_rashiBusy)
+            Text(
+              'Updating Rasi & Nakshatram…'.tr,
+              style: TextStyle(
+                fontFamily: AppFont.get(FontType.medium),
+                fontSize: util.fontSize12,
+                color: blackColor.withValues(alpha: 0.55),
+              ),
+            ),
+          if (_rashiError.isNotEmpty)
+            Text(
+              _rashiError,
+              style: TextStyle(
+                fontFamily: AppFont.get(FontType.medium),
+                fontSize: util.fontSize12,
+                color: errorColor,
               ),
             ),
           if (_birthLocked) ...[

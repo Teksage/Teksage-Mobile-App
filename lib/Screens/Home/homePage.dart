@@ -70,6 +70,8 @@ class _HomePageState extends State<HomePage>
       weeklyPredictions;
   bool tokenExist = false;
   bool premiumUser = false;
+  /// Family member chip active — hide account-only referral rewards.
+  bool _memberActive = false;
   String userName = '';
   bool userType = true;
   int userId = 0;
@@ -225,6 +227,7 @@ class _HomePageState extends State<HomePage>
     if (!mounted) return;
     setState(() {
       tokenExist = signedIn;
+      _memberActive = activeId > 0;
       userType = type;
       if (id != null) userId = id;
       if (name.isNotEmpty) userName = name;
@@ -637,7 +640,8 @@ class _HomePageState extends State<HomePage>
                         )
                       ],
                     ),
-                    if (tokenExist) const PartnerDiscountBanner(),
+                    if (tokenExist && !_memberActive)
+                      const PartnerDiscountBanner(),
                     SizedBox(
                       height: util.responsiveHeight(0.0124),
                     ),

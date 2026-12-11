@@ -16,6 +16,7 @@ import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
 import 'package:astro_prompt/config/ask_astrologer_config.dart';
 import 'package:astro_prompt/config/login_constants.dart';
+import 'package:astro_prompt/Components/Common/primary_only_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -120,7 +121,10 @@ class _WhatsAppUpdatesPageState extends State<WhatsAppUpdatesPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      PrimaryOnlyGate(builder: _buildPage);
+
+  Widget _buildPage(BuildContext context) {
     final util = MyUtility(context);
     final verified = profile?.mobileVerified == true;
     final granted = consent?.granted == true;

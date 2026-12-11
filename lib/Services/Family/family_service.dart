@@ -14,6 +14,8 @@ class FamilyMember {
   final String? dateOfBirth;
   final String? timeOfBirth;
   final String? placeOfBirth;
+  final String? rashi;
+  final String? nakshatra;
   final int birthEditCount;
   final int pendingAnswersCount;
 
@@ -28,6 +30,8 @@ class FamilyMember {
     required this.dateOfBirth,
     required this.timeOfBirth,
     required this.placeOfBirth,
+    this.rashi,
+    this.nakshatra,
     required this.birthEditCount,
     required this.pendingAnswersCount,
   });
@@ -47,6 +51,8 @@ class FamilyMember {
       dateOfBirth: json['date_of_birth']?.toString(),
       timeOfBirth: json['time_of_birth']?.toString(),
       placeOfBirth: json['place_of_birth']?.toString(),
+      rashi: json['rashi']?.toString(),
+      nakshatra: json['nakshatra']?.toString(),
       birthEditCount: json['birth_edit_count'] as int? ?? 0,
       pendingAnswersCount: json['pending_answers_count'] as int? ?? 0,
     );

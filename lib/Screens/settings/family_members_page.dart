@@ -7,6 +7,7 @@ import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
 import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
+import 'package:astro_prompt/Components/Common/primary_only_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -160,7 +161,10 @@ class _FamilyMembersPageState extends State<FamilyMembersPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      PrimaryOnlyGate(builder: _buildPage);
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       backgroundColor: whiteColor,
       appBar: AppBar(

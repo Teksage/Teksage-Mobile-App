@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:astro_prompt/Components/Chat/chatBanner.dart';
+import 'package:astro_prompt/Components/Common/app_floating_bottom_nav.dart';
 import 'package:astro_prompt/Components/WeeklyPredictions/calculateHeight.dart'
     show HeightReportingWidget;
 import 'package:astro_prompt/Components/WeeklyPredictions/rotaingImage.dart';
@@ -13,7 +14,7 @@ import 'package:astro_prompt/Utility/customToolTip.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
-import 'package:astro_prompt/config/LocallySavedData/name.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/textConfig.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -56,7 +57,7 @@ class _WeeklyPredictionState extends State<WeeklyPrediction>
   }
 
   Future<void> fetchUserName() async {
-    String name = await getUserName();
+    String name = (await getActiveProfileName()).firstName;
     setState(() {
       userName = name;
     });
@@ -259,6 +260,9 @@ class _WeeklyPredictionState extends State<WeeklyPrediction>
       },
       child: Scaffold(
         backgroundColor: bgColor,
+        extendBody: true,
+        bottomNavigationBar:
+            const AppFloatingBottomNav(popToRootOnTap: true),
         body: Stack(
           children: [
             Positioned(

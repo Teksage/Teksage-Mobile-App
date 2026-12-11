@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:astro_prompt/Components/AskAstrologer/ask_answer_ready_prompt.dart';
 import 'package:astro_prompt/Components/Consultation-User/consultation_answers_ready_prompt.dart';
+import 'package:astro_prompt/Controllers/family_profile_controller.dart';
 import 'package:astro_prompt/Screens/Home/bottomNavigation.dart';
 import 'package:astro_prompt/Screens/Home/bottonNavController.dart';
 import 'package:astro_prompt/Screens/auth/login_page.dart';
@@ -54,6 +55,7 @@ void main() async {
   Get.put(BottomNavController());
   // Enable controller behavior after registration so bottom nav taps run access checks
   Get.find<BottomNavController>().initializeController();
+  Get.put(FamilyProfileController(), permanent: true);
   runApp(const MyApp());
 }
 

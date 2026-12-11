@@ -3,10 +3,11 @@ import 'package:astro_prompt/Model/AstrologerUserConsult/subscription_model.dart
 import 'package:astro_prompt/Screens/Home/bottonNavController.dart';
 import 'package:astro_prompt/Screens/settings/Subscription/subscription_details_page.dart';
 import 'package:astro_prompt/Services/Astrologer-user/userAstrologer.dart';
+import 'package:astro_prompt/Services/SubscriptionService/family_plan_pricing.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/utility.dart';
-import 'package:astro_prompt/config/Helper/profile_currency.dart';
+import 'package:astro_prompt/config/Helper/subscription_currency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -34,6 +35,8 @@ class _SubscribePromptDialogState extends State<SubscribePromptDialog> {
   String selectedPlanId = '';
   /// Resolved INR/USD — never null after [_load] finishes.
   String resolvedCurrency = 'INR';
+  /// Set only when currency came from GPS / a caller that already resolved GPS.
+  String? _verifiedCurrency;
 
   bool get isINR => resolvedCurrency == 'INR';
 
@@ -49,21 +52,31 @@ class _SubscribePromptDialogState extends State<SubscribePromptDialog> {
   }
 
   Future<void> _resolveCurrency() async {
-    final passed = widget.currency?.trim();
-    if (passed != null && passed.isNotEmpty) {
-      resolvedCurrency = passed;
-      return;
-    }
-    try {
-      resolvedCurrency = await ProfileCurrency.resolve();
-    } catch (_) {
+    if (!mounted) return;
+    // Prefer caller-resolved GPS (via showSubscribePromptDialog). Never show
+    // the denied snackbar under this modal — it ends up hidden behind the blur.
+    final resolved = await SubscriptionCurrency.ensure(
+      context,
+      preferred: widget.currency,
+      showDeniedMessage: false,
+    );
+    if (resolved != null && resolved.isNotEmpty) {
+      resolvedCurrency = resolved;
+      _verifiedCurrency = resolved;
+    } else {
+      // Display fallback only — Purchase Plan still requires GPS.
       resolvedCurrency = 'INR';
+      _verifiedCurrency = null;
     }
   }
 
   Future<void> fetchPlans() async {
     try {
       premiumPlans = await AstrologerConsultationService().fetchPremiumPlans();
+      premiumPlans = await applyFamilyMemberPlanPrices(
+        premiumPlans,
+        resolvedCurrency,
+      );
       premiumPlans.sort((a, b) {
         double priceA = isINR ? a.localPlanPrice : a.foreignPlanPrice;
         double priceB = isINR ? b.localPlanPrice : b.foreignPlanPrice;
@@ -91,10 +104,19 @@ class _SubscribePromptDialogState extends State<SubscribePromptDialog> {
     }
   }
 
-  void _onPurchasePlan() {
+  Future<void> _onPurchasePlan() async {
+    if (!mounted) return;
+    final currency = await SubscriptionCurrency.ensure(
+      context,
+      preferred: _verifiedCurrency ?? widget.currency,
+    );
+    if (currency == null || currency.isEmpty) return;
+    if (!mounted) return;
+    resolvedCurrency = currency;
+    _verifiedCurrency = currency;
     Get.to(() => SubscriptionDetailsPage(
           selectedIndex: selectedIndex,
-          currency: resolvedCurrency,
+          currency: currency,
         ));
   }
 
@@ -400,7 +422,7 @@ class _SubscribePromptDialogState extends State<SubscribePromptDialog> {
                               ),
                               SizedBox(height: util.height20),
                               GestureDetector(
-                                onTap: _onPurchasePlan,
+                                onTap: () => _onPurchasePlan(),
                                 child: Container(
                                   width: util.width / 1.5,
                                   padding: EdgeInsets.symmetric(vertical: 13),

@@ -8,6 +8,7 @@ import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/textConfig.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -159,14 +160,26 @@ class _SubscriptionLandingPageIosState
                                   children: [
                                     Image.asset(subscriptionProIos),
                                     const SizedBox(height: 18),
-                                    Text(
-                                      'Your Current Plan'.tr,
-                                      style: TextStyle(
-                                        fontFamily:
-                                            AppFont.get(FontType.semiBold),
-                                        fontSize: util.fontSize18,
-                                        color: whiteColor,
-                                        height: 1.0,
+                                    FutureBuilder<String?>(
+                                      future: getActiveFamilyMemberName(),
+                                      builder: (context, snap) =>
+                                          ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                            maxWidth: util.width * 0.4),
+                                        child: Text(
+                                          snap.data != null
+                                              ? '${'Plan for'.tr} ${snap.data}'
+                                              : 'Your Current Plan'.tr,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily:
+                                                AppFont.get(FontType.semiBold),
+                                            fontSize: util.fontSize18,
+                                            color: whiteColor,
+                                            height: 1.0,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ],

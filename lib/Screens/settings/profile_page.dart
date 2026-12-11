@@ -31,6 +31,8 @@ import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:astro_prompt/config/LocallySavedData/timezone.dart';
 import 'package:astro_prompt/config/locationNameCorrection.dart';
 import 'package:flutter/foundation.dart';
+import 'package:astro_prompt/Components/Common/primary_only_gate.dart';
+import 'package:astro_prompt/Screens/settings/member_self_profile_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -780,7 +782,13 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      PrimaryOnlyGate(
+        builder: _buildPage,
+        memberBuilder: (_) => const MemberSelfProfilePage(),
+      );
+
+  Widget _buildPage(BuildContext context) {
     final util = MyUtility(context);
     // print('Width: ${util.responsiveWidth(0.989)}');
     // print('Height12: ${util.responsiveHeight(0.0555)}');

@@ -7,7 +7,7 @@ class ChatMessageModel {
   final int? chatId;
   final String userQuestion;
   final String apiResponse;
-  final DateTime queryDate;
+  final DateTime? queryDate;
 
   ChatMessageModel({
     required this.id,
@@ -18,20 +18,27 @@ class ChatMessageModel {
     this.chatId,
     required this.userQuestion,
     required this.apiResponse,
-    required this.queryDate,
+    this.queryDate,
   });
 
+  /// `/chat-history` returns a slim payload: user_question, api_response, query_date.
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
+    DateTime? parsedDate;
+    final rawDate = json['query_date'];
+    if (rawDate is String && rawDate.trim().isNotEmpty) {
+      parsedDate = DateTime.tryParse(rawDate);
+    }
+
     return ChatMessageModel(
-      id: json['id'],
-      apiInput: json['api_input'] ?? '',
-      userFeedback: json['user_feedback'] ?? '',
-      customerId: json['customer_id'],
-      horoscopeId: json['horoscope_id'],
-      chatId: json['chat_id'],
-      userQuestion: json['user_question'] ?? '',
-      apiResponse: json['api_response'] ?? '',
-      queryDate: DateTime.parse(json['query_date']),
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      apiInput: (json['api_input'] ?? json['user_question'] ?? '').toString(),
+      userFeedback: (json['user_feedback'] ?? '').toString(),
+      customerId: (json['customer_id'] as num?)?.toInt() ?? 0,
+      horoscopeId: (json['horoscope_id'] as num?)?.toInt() ?? 0,
+      chatId: (json['chat_id'] as num?)?.toInt(),
+      userQuestion: (json['user_question'] ?? '').toString(),
+      apiResponse: (json['api_response'] ?? '').toString(),
+      queryDate: parsedDate,
     );
   }
 
@@ -45,7 +52,7 @@ class ChatMessageModel {
       'chat_id': chatId,
       'user_question': userQuestion,
       'api_response': apiResponse,
-      'query_date': queryDate.toIso8601String(),
+      'query_date': queryDate?.toIso8601String(),
     };
   }
 }

@@ -25,6 +25,13 @@ class PlanModel {
     required this.tenureCount,
   });
 
+  static List<int> _parseServices(dynamic raw) {
+    if (raw is List) {
+      return raw.map((e) => int.tryParse('$e') ?? 0).where((e) => e > 0).toList();
+    }
+    return const [];
+  }
+
   factory PlanModel.fromJson(Map<String, dynamic> json) {
     return PlanModel(
       foreignPlanPrice: json['foreign_plan_price']?.toDouble() ?? 0.0,
@@ -36,7 +43,7 @@ class PlanModel {
       localPlanPrice: json['local_plan_price']?.toDouble() ?? 0.0,
       planName: json['plan_name'] ?? '',
       status: json['status'] ?? '',
-      planServices: List<int>.from(json['plan_services'] ?? []),
+      planServices: _parseServices(json['plan_services']),
       tenureCount: json['tenure_count'] ?? '',
     );
   }

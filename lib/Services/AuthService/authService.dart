@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:astro_prompt/Controllers/family_profile_controller.dart';
 import 'package:astro_prompt/Services/Analytics/installAttributionService.dart';
 import 'package:astro_prompt/config/Helper/timezoneHelper.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/appLanguage.dart';
 import 'package:astro_prompt/config/LocallySavedData/eventPlannerCache.dart';
 import 'package:astro_prompt/config/LocallySavedData/chatLanguage.dart';
@@ -24,6 +26,19 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
+  void _clearFamilySession() {
+    if (Get.isRegistered<FamilyProfileController>()) {
+      Get.find<FamilyProfileController>().clearSession();
+    }
+  }
+
+  Future<void> _resetFamilyToPrimary() async {
+    if (Get.isRegistered<FamilyProfileController>()) {
+      await Get.find<FamilyProfileController>().resetToPrimaryAndRefresh();
+    } else {
+      await clearActiveCustomerId();
+    }
+  }
   Future<String> _readOrEnsureTimezone() async {
     final saved = await getTimezone();
     if (saved.isNotEmpty) return saved;
@@ -141,6 +156,8 @@ class AuthService {
 
         await saveAccessToken(accessToken);
         await saveRefreshToken(refreshToken);
+        // Fresh session always starts on Primary (never restore prior chip).
+        await _resetFamilyToPrimary();
 
         // Save app language if available
         // Backend returns language NAMES (lowercase): "tamil", "hindi", "malayalam", "english", etc.
@@ -263,6 +280,8 @@ class AuthService {
       if (kDebugMode) {
         print("No refresh token available.");
       }
+      await clearActiveCustomerId();
+      _clearFamilySession();
       return null;
     }
 
@@ -297,6 +316,8 @@ class AuthService {
       await clearUserTypePrefs();
       await clearUserIdPrefs();
       await clearUserPremiumPrefs();
+      await clearActiveCustomerId();
+      _clearFamilySession();
       await clearChatPreference();
       await prefs.remove(chatKey);
       await prefs.remove(savedAtKey);
@@ -332,6 +353,8 @@ class AuthService {
       await clearUserTypePrefs();
       await clearUserIdPrefs();
       await clearUserPremiumPrefs();
+      await clearActiveCustomerId();
+      _clearFamilySession();
       await clearChatPreference();
       await prefs.remove('savedChatMessages');
       await prefs.remove('savedAt');

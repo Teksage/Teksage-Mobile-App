@@ -1,10 +1,10 @@
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Model/user_model.dart';
 import 'package:astro_prompt/Services/NotificationService/notificationPreferenceService.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customSnackBar.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/utility.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:astro_prompt/config/textConfig.dart';
 import 'package:flutter/material.dart';
@@ -181,13 +181,9 @@ class _PushNotificationPageState extends State<PushNotificationPage> {
                               );
                             }
                           } else {
-                            showDialog(
-                              context: context,
-                              barrierDismissible: true,
-                              barrierColor: Colors.black.withValues(alpha: 0.5),
-                              builder: (context) => const SubscribePromptDialog(
-                                reDirectHome: false,
-                              ),
+                            await showSubscribePromptDialog(
+                              context,
+                              reDirectHome: false,
                             );
                           }
                         },

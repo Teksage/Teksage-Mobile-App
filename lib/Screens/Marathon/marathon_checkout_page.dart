@@ -23,6 +23,7 @@ import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
 import 'package:astro_prompt/config/Helper/display_timezone.dart';
+import 'package:astro_prompt/config/Helper/pricing_currency.dart';
 import 'package:astro_prompt/config/Helper/profile_currency.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/name.dart';
@@ -33,7 +34,6 @@ import 'package:astro_prompt/config/LocallySavedData/userType.dart';
 import 'package:astro_prompt/config/ask_astrologer_config.dart';
 import 'package:astro_prompt/config/login_constants.dart';
 import 'package:astro_prompt/config/otp_contact_helpers.dart';
-import 'package:astro_prompt/config/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -215,18 +215,25 @@ class _MarathonCheckoutPageState extends State<MarathonCheckoutPage> {
     return text;
   }
 
-  /// Android uses the same GPS country check as consultations. Otherwise the profile place.
+  /// Android: GPS country for INR/USD (same as consult / Ask / subscription).
   Future<void> _rememberFee(UserProfile? profile, Map<String, dynamic> row) async {
-    var currency = ProfileCurrency.fromProfile(profile, timezone: viewerZone ?? await getTimezone());
-    if (Platform.isAndroid && mounted) {
-      try {
-        final granted = await CurrencyService().requestPermission(context);
-        if (granted && mounted) {
-          currency = await CurrencyService().getCurrency(context) ?? currency;
-        }
-      } catch (_) {}
+    String currency = 'INR';
+    if (!mounted) return;
+    if (Platform.isAndroid) {
+      final resolved = await PricingCurrency.ensure(context);
+      if (resolved == null || resolved.isEmpty) {
+        payBase = null;
+        return;
+      }
+      currency = resolved;
+    } else {
+      currency = ProfileCurrency.fromProfile(
+        profile,
+        timezone: viewerZone ?? await getTimezone(),
+      );
     }
-    final raw = currency == 'USD' && row['usd_fee'] != null ? row['usd_fee'] : row['fee'];
+    final raw =
+        currency == 'USD' && row['usd_fee'] != null ? row['usd_fee'] : row['fee'];
     payCurrency = currency;
     payBase = double.tryParse('$raw');
   }

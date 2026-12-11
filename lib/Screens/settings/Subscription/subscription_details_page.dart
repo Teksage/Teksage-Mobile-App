@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 
 class SubscriptionDetailsPage extends StatelessWidget {
   final int selectedIndex;
@@ -65,14 +66,42 @@ class SubscriptionDetailsPage extends StatelessWidget {
                   SizedBox(
                     height: 13,
                   ),
-                  Text(
-                    'Try Premium Plan'.tr,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontFamily: 'FontSemiBold',
-                        fontSize: util.responsiveFontSize(0.0473),
-                        color: whiteColor,
-                        height: 1.0),
+                  // Family member: "Plan for <name>" + note (same as website).
+                  FutureBuilder<String?>(
+                    future: getActiveFamilyMemberName(),
+                    builder: (context, snap) {
+                      final member = snap.data;
+                      return Padding(
+                        padding: EdgeInsets.symmetric(horizontal: util.width20),
+                        child: Column(
+                          children: [
+                            Text(
+                              member != null
+                                  ? '${'Plan for'.tr} $member'
+                                  : 'Try Premium Plan'.tr,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontFamily: 'FontSemiBold',
+                                  fontSize: util.responsiveFontSize(0.0473),
+                                  color: whiteColor,
+                                  height: 1.0),
+                            ),
+                            if (member != null) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                'This family profile has no Premium plan yet. Subscribe for this profile to unlock full predictions.'
+                                    .tr,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontFamily: AppFont.get(FontType.regular),
+                                    fontSize: util.fontSize14,
+                                    color: whiteColor.withValues(alpha: 0.7)),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
                   ),
                   SizedBox(
                     height: 20,

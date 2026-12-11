@@ -9,6 +9,7 @@ import 'package:astro_prompt/Model/panchang_model.dart';
 import 'package:astro_prompt/Screens/Home/bottomNavigation.dart';
 import 'package:astro_prompt/Screens/Home/bottonNavController.dart';
 import 'package:astro_prompt/Services/PanchangService/panchangService.dart';
+import 'package:astro_prompt/Services/ProfileService/profileService.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/customToolTip.dart';
@@ -16,9 +17,9 @@ import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/currencyHelper.dart';
+import 'package:astro_prompt/config/Helper/pricing_currency.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
-import 'package:astro_prompt/config/currency.dart';
 import 'package:astro_prompt/config/textConfig.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -93,7 +94,16 @@ class _PanchangPageState extends State<PanchangPage> {
         return;
       }
 
-      final isPremium = await getUserPremium();
+      var isPremium = false;
+      try {
+        final profile = await ProfileService().fetchUserProfile();
+        final status =
+            (profile?.subscription?.planStatus ?? '').toLowerCase().trim();
+        isPremium = status == 'active';
+        await savePremiumUser(isPremium);
+      } catch (_) {
+        isPremium = await getUserPremium();
+      }
       if (!mounted) return;
       print('isPremium,$isPremium');
 
@@ -125,14 +135,8 @@ class _PanchangPageState extends State<PanchangPage> {
 
   Future<String?> _getCurrency() async {
     CustomLoader.show(context);
-
     try {
-      final permissionGranted =
-          await CurrencyService().requestPermission(context);
-      if (!permissionGranted) return null;
-
-      final currency = await CurrencyService().getCurrency(context);
-      return currency;
+      return await PricingCurrency.ensure(context, showDeniedMessage: false);
     } catch (e) {
       print('Error fetching currency: $e');
       return null;

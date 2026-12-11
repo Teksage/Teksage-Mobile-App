@@ -54,27 +54,41 @@ class CurrencyService {
   Future<String?> getUserCountry(BuildContext context) async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      print("Location services are disabled");
+      if (kDebugMode) {
+        print('Location services are disabled');
+      }
+      // Caller shows the toast on the page; open settings so user can turn GPS on.
+      if (context.mounted) {
+        await Geolocator.openLocationSettings();
+      }
       return null;
     }
 
     final hasPermission = await requestPermission(context);
     if (!hasPermission) {
-      print("Location permission not granted");
+      if (kDebugMode) {
+        print('Location permission not granted');
+      }
       return null;
     }
 
     try {
-      LocationSettings locationSettings = const LocationSettings(
-        accuracy: LocationAccuracy.high,
+      // Prefer a recent fix — country code does not need high-accuracy GPS.
+      Position? position = await Geolocator.getLastKnownPosition();
+      position ??= await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 8),
+        ),
       );
-
-      Position position = await Geolocator.getCurrentPosition(locationSettings: locationSettings);
       if (kDebugMode) {
         print("Got position: ${position.latitude}, ${position.longitude}");
       }
 
-      List<Placemark> placeMarks = await placemarkFromCoordinates(position.latitude, position.longitude);
+      List<Placemark> placeMarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
       return placeMarks.isNotEmpty ? placeMarks.first.isoCountryCode : null;
     } catch (e) {
       if (kDebugMode) {

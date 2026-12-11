@@ -12,6 +12,7 @@ import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/textConfig.dart';
 import 'package:flutter/foundation.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
@@ -220,13 +221,19 @@ class _SubscriptionDetailsPageIosState
                   SizedBox(
                     height: 13,
                   ),
-                  Text(
-                    'Try Premium Plan'.tr,
-                    style: TextStyle(
-                        fontFamily: AppFont.get(FontType.semiBold),
-                        fontSize: util.responsiveFontSize(0.0473),
-                        color: whiteColor,
-                        height: 1.0),
+                  FutureBuilder<String?>(
+                    future: getActiveFamilyMemberName(),
+                    builder: (context, snap) => Text(
+                      snap.data != null
+                          ? '${'Plan for'.tr} ${snap.data}'
+                          : 'Try Premium Plan'.tr,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontFamily: AppFont.get(FontType.semiBold),
+                          fontSize: util.responsiveFontSize(0.0473),
+                          color: whiteColor,
+                          height: 1.0),
+                    ),
                   ),
                   SizedBox(
                     height: 20,

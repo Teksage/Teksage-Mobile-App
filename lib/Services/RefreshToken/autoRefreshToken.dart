@@ -4,6 +4,7 @@ import 'package:astro_prompt/Screens/Home/bottomNavigation.dart';
 import 'package:astro_prompt/Screens/auth/login_with_email.dart';
 import 'package:astro_prompt/Services/AuthService/authService.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/appLanguage.dart';
 import 'package:astro_prompt/config/LocallySavedData/timezone.dart';
 import 'package:astro_prompt/config/api_endpoints.dart';
@@ -13,6 +14,14 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 class APIRequest {
+  static Future<void> _attachActiveCustomer(
+      Map<String, String> headers) async {
+    final activeId = await getActiveCustomerId();
+    if (activeId > 0) {
+      headers['X-Active-Customer-Id'] = activeId.toString();
+    }
+  }
+
   /// Helper function to get the API language format
   static Future<String> _getResponseLanguage() async {
     String lang = await getAppLanguage();
@@ -108,6 +117,7 @@ class APIRequest {
       'X-Timezone': timezone,
       'response_language': responseLanguage
     };
+    await _attachActiveCustomer(headers);
     var response = await http.get(Uri.parse(url), headers: headers);
     if (kDebugMode) {
       print('Token: $accessToken');
@@ -122,6 +132,7 @@ class APIRequest {
       if (newAccessToken != null) {
 // Retry the request with the new token
         headers['Authorization'] = 'Bearer $newAccessToken';
+        await _attachActiveCustomer(headers);
         return await http.get(Uri.parse(url), headers: headers);
       } else {
         await authService.logout();
@@ -146,6 +157,7 @@ class APIRequest {
       'X-Timezone': timezone,
       'response_language': responseLanguage
     };
+    await _attachActiveCustomer(headers);
     var response = await http.get(Uri.parse(url), headers: headers);
     if (kDebugMode) {
       print('Token: $accessToken');
@@ -187,6 +199,7 @@ class APIRequest {
       'X-Timezone': timezone,
       'response_language': responseLanguage
     };
+    await _attachActiveCustomer(headers);
     if (kDebugMode) {
       print('Token: $accessToken');
       print('Timezone: $timezone');
@@ -237,6 +250,7 @@ class APIRequest {
       'X-Timezone': timezone,
       'response_language': responseLanguage,
     };
+    await _attachActiveCustomer(headers);
 
     try {
       var response = await http.put(
@@ -252,14 +266,16 @@ class APIRequest {
         String? newAccessToken = await APIRequest().refreshAccessToken();
 
         if (newAccessToken != null) {
+          final retryHeaders = {
+            'Authorization': 'Bearer $newAccessToken',
+            'Content-Type': 'application/json',
+            'X-Timezone': timezone,
+            'response_language': responseLanguage,
+          };
+          await _attachActiveCustomer(retryHeaders);
           return await http.put(
             Uri.parse(url),
-            headers: {
-              'Authorization': 'Bearer $newAccessToken',
-              'Content-Type': 'application/json',
-              'X-Timezone': timezone,
-              'response_language': responseLanguage,
-            },
+            headers: retryHeaders,
             body: json.encode(body),
           );
         } else {
@@ -292,6 +308,7 @@ class APIRequest {
       'X-Timezone': timezone,
       'response_language': responseLanguage,
     };
+    await _attachActiveCustomer(headers);
     try {
       var response = await http.patch(
         Uri.parse(url),
@@ -330,6 +347,7 @@ class APIRequest {
       'X-Timezone': timezone,
       'response_language': responseLanguage
     };
+    await _attachActiveCustomer(headers);
 
     try {
       var request = http.MultipartRequest("POST", Uri.parse(url));
@@ -378,5 +396,35 @@ class APIRequest {
     } catch (e) {
       throw Exception("Multipart request failed: $e");
     }
+  }
+
+  static Future<http.Response> deleteRequest(String url) async {
+    String accessToken = await getAccessToken();
+    String timezone = await getTimezone();
+    String responseLanguage = await _getResponseLanguage();
+    AuthService authService = AuthService();
+    var headers = {
+      'Authorization': 'Bearer $accessToken',
+      'X-Timezone': timezone,
+      'response_language': responseLanguage,
+    };
+    await _attachActiveCustomer(headers);
+    var response = await http.delete(Uri.parse(url), headers: headers);
+    if (response.statusCode == 401) {
+      String? newAccessToken = await APIRequest().refreshAccessToken();
+      if (newAccessToken != null) {
+        headers['Authorization'] = 'Bearer $newAccessToken';
+        await _attachActiveCustomer(headers);
+        return await http.delete(Uri.parse(url), headers: headers);
+      }
+      await authService.logout();
+      if (Platform.isAndroid) {
+        Get.offAllNamed('/home');
+      } else {
+        Get.offAllNamed('/login');
+      }
+      throw Exception('Token refresh failed. Please log in again.');
+    }
+    return response;
   }
 }

@@ -433,9 +433,11 @@ class _CustomDropDownState extends State<CustomDropDown> {
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                 decoration: BoxDecoration(
                   border: Border.all(
-                      color: isFocused
-                          ? (Platform.isAndroid ? mainColor : iosMainColor)
-                          : blackColor.withValues(alpha: 0.2)),
+                      color: widget.errorFlag
+                          ? errorColor
+                          : isFocused
+                              ? (Platform.isAndroid ? mainColor : iosMainColor)
+                              : blackColor.withValues(alpha: 0.2)),
                   borderRadius: BorderRadius.circular(8),
                   color: widget.enableEdit ? Colors.white : notEditable,
                 ),

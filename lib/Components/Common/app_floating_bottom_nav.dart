@@ -1,3 +1,5 @@
+import 'package:astro_prompt/Components/Home/family_nav_center_button.dart';
+import 'package:astro_prompt/Controllers/family_profile_controller.dart';
 import 'package:astro_prompt/Screens/Home/bottonNavController.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
@@ -8,8 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
-/// Floating bottom tab bar used on main shell and pushed feature pages
-/// (e.g. Event Planner) so navigation stays consistent with the website.
+/// Floating bottom tab bar — optional center profile switcher when family exists.
 class AppFloatingBottomNav extends StatelessWidget {
   /// When true, tapping a tab pops back to the main shell first.
   final bool popToRootOnTap;
@@ -27,6 +28,10 @@ class AppFloatingBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final util = MyUtility(context);
     final controller = Get.find<BottomNavController>();
+    if (!Get.isRegistered<FamilyProfileController>()) {
+      Get.put(FamilyProfileController(), permanent: true);
+    }
+    final family = Get.find<FamilyProfileController>();
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return MediaQuery(
@@ -34,67 +39,146 @@ class AppFloatingBottomNav extends StatelessWidget {
       child: Padding(
         padding:
             EdgeInsets.only(bottom: bottomPadding > 0 ? bottomPadding : 20),
-        child: Container(
-          height: util.responsiveHeight(0.0863),
-          margin: const EdgeInsets.symmetric(horizontal: 20),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(40),
-            child: Obx(
-              () => BottomNavigationBar(
-                elevation: 0,
-                type: BottomNavigationBarType.fixed,
-                backgroundColor: whiteColor,
-                currentIndex: controller.currentIndex.value.clamp(0, 3),
-                onTap: _onTap,
-                selectedItemColor: mainColor,
-                selectedLabelStyle: TextStyle(
-                  fontFamily: AppFont.get(FontType.semiBold),
-                  fontSize: util.fontSize11,
-                  height: util.lineHeight13_2 / util.fontSize11,
+        child: Obx(() {
+          final showSwitcher = family.hasFamily && !family.loading.value;
+          if (!showSwitcher) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _pillNav(context, util, controller, withCenterGap: false),
+            );
+          }
+          return SizedBox(
+            height: util.responsiveHeight(0.0863) + 28,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 0,
+                  child: _pillNav(
+                    context,
+                    util,
+                    controller,
+                    withCenterGap: true,
+                  ),
                 ),
-                unselectedItemColor: blackColor.withValues(alpha: 0.6),
-                unselectedLabelStyle: TextStyle(
-                  fontFamily: AppFont.get(FontType.semiBold),
-                  fontSize: util.fontSize11,
-                  height: util.lineHeight13_2 / util.fontSize11,
+                const Positioned(
+                  bottom: 4,
+                  child: FamilyNavCenterButton(),
                 ),
-                showUnselectedLabels: true,
-                items: [
-                  _item(controller, 0, 'Home'.tr, selectHome, unSelectHome),
-                  _item(controller, 1, PlatformTextConfig.panchang.tr,
-                      selectPanchang, unSelectPanchang),
-                  _item(controller, 2, PlatformTextConfig.horoscope.tr,
-                      selectHoroscope, unSelectHoroscope),
-                  _item(controller, 3, 'Settings'.tr, selectSetting,
-                      unSelectSetting),
-                ],
-              ),
+              ],
             ),
-          ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _pillNav(
+    BuildContext context,
+    MyUtility util,
+    BottomNavController controller, {
+    required bool withCenterGap,
+  }) {
+    return SizedBox(
+      height: util.responsiveHeight(0.0863),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(40),
+        child: Material(
+          color: whiteColor,
+          child: Obx(() {
+            final index = controller.currentIndex.value.clamp(0, 3);
+            return Row(
+              children: [
+                Expanded(
+                  child: _tab(
+                    context,
+                    util,
+                    0,
+                    'Home'.tr,
+                    selectHome,
+                    unSelectHome,
+                    index,
+                  ),
+                ),
+                Expanded(
+                  child: _tab(
+                    context,
+                    util,
+                    1,
+                    PlatformTextConfig.panchang.tr,
+                    selectPanchang,
+                    unSelectPanchang,
+                    index,
+                  ),
+                ),
+                if (withCenterGap) const SizedBox(width: 64),
+                Expanded(
+                  child: _tab(
+                    context,
+                    util,
+                    2,
+                    PlatformTextConfig.horoscope.tr,
+                    selectHoroscope,
+                    unSelectHoroscope,
+                    index,
+                  ),
+                ),
+                Expanded(
+                  child: _tab(
+                    context,
+                    util,
+                    3,
+                    'Settings'.tr,
+                    selectSetting,
+                    unSelectSetting,
+                    index,
+                  ),
+                ),
+              ],
+            );
+          }),
         ),
       ),
     );
   }
 
-  BottomNavigationBarItem _item(
-    BottomNavController controller,
+  Widget _tab(
+    BuildContext context,
+    MyUtility util,
     int index,
     String label,
     String selectedIcon,
     String unselectedIcon,
+    int current,
   ) {
-    return BottomNavigationBarItem(
-      icon: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        transitionBuilder: (child, animation) =>
-            FadeTransition(opacity: animation, child: child),
-        child: controller.currentIndex.value == index
-            ? SvgPicture.asset(selectedIcon,
-                key: ValueKey('${label}_selected'))
-            : SvgPicture.asset(unselectedIcon,
-                key: ValueKey('${label}_unselected')),
+    final selected = current == index;
+    return InkWell(
+      onTap: () => _onTap(index),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: SvgPicture.asset(
+              selected ? selectedIcon : unselectedIcon,
+              key: ValueKey('${label}_${selected ? 's' : 'u'}'),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: AppFont.get(FontType.semiBold),
+              fontSize: util.fontSize11,
+              height: util.lineHeight13_2 / util.fontSize11,
+              color: selected ? mainColor : blackColor.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
       ),
-      label: label,
     );
   }
 }

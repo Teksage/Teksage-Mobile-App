@@ -20,6 +20,7 @@ import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -28,7 +29,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
-import 'package:astro_prompt/config/Helper/profile_currency.dart';
+import 'package:astro_prompt/config/Helper/pricing_currency.dart';
 
 class SubscriptionPaymentSummaryPage extends StatefulWidget {
   final SubscriptionPlanModel premiumPlan;
@@ -116,15 +117,13 @@ class _SubscriptionPaymentSummaryPageState
 
   Future<void> _bootstrap() async {
     if (widget.currency.trim().isEmpty) {
-      try {
-        final resolved = await ProfileCurrency.resolve();
-        if (!mounted) return;
+      final resolved = await PricingCurrency.ensure(context);
+      if (!mounted) return;
+      if (resolved != null && resolved.isNotEmpty) {
         setState(() {
           payCurrency = resolved;
           _applyPlanPricing();
         });
-      } catch (_) {
-        // Keep INR fallback from initState.
       }
     }
     fetchProfileData();
@@ -157,6 +156,8 @@ class _SubscriptionPaymentSummaryPageState
               0;
       if (pct > 0 && !referralLocked) {
         _applyPartnerYearlyPct(pct);
+      } else if (profileData.partnerDiscount != null && !referralLocked) {
+        await _applyFriendWelcome(profileData.partnerDiscount!);
       }
     } else {
       print("Profile data is null. Unable to update UI.");
@@ -169,8 +170,25 @@ class _SubscriptionPaymentSummaryPageState
       final pct = discount.yearlyPctForCheckout(widget.premiumPlan.planId);
       if (pct > 0 && mounted) {
         _applyPartnerYearlyPct(pct);
+      } else if (mounted && !referralLocked) {
+        await _applyFriendWelcome(discount);
       }
     } catch (_) {}
+  }
+
+  /// Friend referral welcome: first month cheaper, one-time payment (no
+  /// auto-pay), auto-applied server-side like partner discounts.
+  Future<void> _applyFriendWelcome(PartnerDiscountState discount) async {
+    final relatedProfileId = await getActiveRelatedProfileId();
+    final pct = discount.welcomePctForCheckout(
+      planId: widget.premiumPlan.planId,
+      planPrice: originalPlanCost,
+      currency: payCurrency,
+      relatedProfileId: relatedProfileId,
+    );
+    if (pct <= 0 || !mounted) return;
+    setState(() => enableAutoPay = false);
+    _applyPartnerYearlyPct(pct);
   }
 
   void _applyPartnerYearlyPct(double pct) {
@@ -435,23 +453,36 @@ class _SubscriptionPaymentSummaryPageState
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                (referralLocked
-                                        ? 'Referral discount'
-                                        : 'Discount')
-                                    .tr,
-                                style: TextStyle(
-                                    fontFamily: AppFont.get(FontType.medium),
-                                    fontSize: MyUtility(context).fontSize16,
-                                    color: whiteColor.withValues(alpha: 0.5),
-                                    height: 1.0),
+                              Flexible(
+                                child: Text(
+                                  (referralLocked
+                                          ? 'Referral discount applied & you saved'
+                                          : 'Discount')
+                                      .tr,
+                                  style: TextStyle(
+                                      fontFamily: AppFont.get(referralLocked
+                                          ? FontType.semiBold
+                                          : FontType.medium),
+                                      fontSize: MyUtility(context).fontSize16,
+                                      color: referralLocked
+                                          ? mainColor
+                                          : whiteColor.withValues(alpha: 0.5),
+                                      height: 1.2),
+                                ),
                               ),
+                              const SizedBox(width: 12),
                               Text(
-                                '${isINR ? rupeeSymbol : dollarSymbol}${discountPrice.toStringAsFixed(2)}',
+                                referralLocked
+                                    ? '- ${isINR ? rupeeSymbol : dollarSymbol}${discountPrice.toStringAsFixed(2)}'
+                                    : '${isINR ? rupeeSymbol : dollarSymbol}${discountPrice.toStringAsFixed(2)}',
                                 style: TextStyle(
-                                    fontFamily: AppFont.get(FontType.medium),
+                                    fontFamily: AppFont.get(referralLocked
+                                        ? FontType.semiBold
+                                        : FontType.medium),
                                     fontSize: MyUtility(context).fontSize16,
-                                    color: whiteColor.withValues(alpha: 0.5),
+                                    color: referralLocked
+                                        ? mainColor
+                                        : whiteColor.withValues(alpha: 0.5),
                                     height: 1.0),
                               )
                             ],
@@ -526,7 +557,9 @@ class _SubscriptionPaymentSummaryPageState
                         SizedBox(
                           height: MyUtility(context).height20,
                         ),
-                        if (widget.premiumPlan.planId != 1)
+                        // Referral is auto-applied and shown as the green row
+                        // above, so the promo box is hidden (same as web).
+                        if (widget.premiumPlan.planId != 1 && !referralLocked)
                           PromoCodeContainer(
                             couponType: 'subscription',
                             backgroundColor: whiteColor.withValues(alpha: 0.08),
@@ -627,6 +660,8 @@ class _SubscriptionPaymentSummaryPageState
                             // print(
                             //     'durationUnit: ${widget.premiumPlan.durationUnit},${widget.premiumPlan.planId}');
                             try {
+                              final relatedProfileId =
+                                  await getActiveRelatedProfileId();
                               if (isMonthlyPlan && enableAutoPay) {
                                 // Auto-recurring subscription for 1-month plan
                                 var response = await subscriptionService
@@ -635,7 +670,8 @@ class _SubscriptionPaymentSummaryPageState
                                         paymentAmount: double.parse(
                                             amount.toStringAsFixed(2)),
                                         currency: currency,
-                                        couponId: couponId);
+                                        couponId: couponId,
+                                        relatedProfileId: relatedProfileId);
 
                                 // print({
                                 //   'key': response?.key,
@@ -687,7 +723,8 @@ class _SubscriptionPaymentSummaryPageState
                                         paymentAmount: double.parse(
                                             amount.toStringAsFixed(2)),
                                         currency: currency,
-                                        couponId: couponId);
+                                        couponId: couponId,
+                                        relatedProfileId: relatedProfileId);
 
                                 // print({
                                 //   'key': response?.key,

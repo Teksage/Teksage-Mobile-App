@@ -1,8 +1,7 @@
-import 'dart:io';
 import 'dart:math';
 import 'package:astro_prompt/Components/Dashboard/LoginDialog.dart';
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Components/Predictions/predictionLandingPage.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
 import 'package:astro_prompt/Components/dailyPredictions/predictionHeaderAnimation.dart';
 import 'package:astro_prompt/Model/AstrologerUserConsult/astro_user_events_model.dart';
 import 'package:astro_prompt/Model/match_making_model.dart';
@@ -34,10 +33,9 @@ import 'package:astro_prompt/Services/ProfileService/profileService.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
-import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
-import 'package:astro_prompt/config/Helper/currencyHelper.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/appLanguage.dart';
 import 'package:astro_prompt/config/LocallySavedData/chatLanguage.dart';
 import 'package:astro_prompt/config/LocallySavedData/matchMaking.dart';
@@ -72,6 +70,8 @@ class _HomePageState extends State<HomePage>
       weeklyPredictions;
   bool tokenExist = false;
   bool premiumUser = false;
+  /// Family member chip active — hide account-only referral rewards.
+  bool _memberActive = false;
   String userName = '';
   bool userType = true;
   int userId = 0;
@@ -121,6 +121,13 @@ class _HomePageState extends State<HomePage>
     try {
       int? id = await getUserId();
       String name = await getUserName();
+      final activeId = await getActiveCustomerId();
+      final activeMeta = await getActiveProfileMeta();
+      if (activeId > 0 &&
+          activeMeta != null &&
+          (activeMeta['displayName']?.toString().trim().isNotEmpty ?? false)) {
+        name = activeMeta['displayName'].toString().trim();
+      }
       bool type = await getUserType();
       dailyPredictions = PredictionService.getDailyPrediction();
       weeklyPredictions = PredictionService().getWeeklyPredictions();
@@ -152,8 +159,13 @@ class _HomePageState extends State<HomePage>
           'hasSeenWelcome: $hasSeenWelcome subscription: ${profileData?.subscription}');
 
       if (!mounted) return;
+      final status =
+          (profileData?.subscription?.planStatus ?? '').toLowerCase().trim();
+      final activePremium = status == 'active';
+      await savePremiumUser(activePremium);
       setState(() {
         planStatus = profileData?.subscription?.planStatus ?? '';
+        premiumUser = activePremium;
       });
 
       if (profileData?.subscription == null) {
@@ -204,10 +216,18 @@ class _HomePageState extends State<HomePage>
     final signedIn = token.isNotEmpty;
     final type = signedIn ? await getUserType() : true;
     final id = await getUserId();
-    final name = await getUserName();
+    var name = await getUserName();
+    final activeId = await getActiveCustomerId();
+    final activeMeta = await getActiveProfileMeta();
+    if (activeId > 0 &&
+        activeMeta != null &&
+        (activeMeta['displayName']?.toString().trim().isNotEmpty ?? false)) {
+      name = activeMeta['displayName'].toString().trim();
+    }
     if (!mounted) return;
     setState(() {
       tokenExist = signedIn;
+      _memberActive = activeId > 0;
       userType = type;
       if (id != null) userId = id;
       if (name.isNotEmpty) userName = name;
@@ -396,69 +416,18 @@ class _HomePageState extends State<HomePage>
       return;
     }
 
-    if (subscriptionStatus == 'expired') {
-      if (_isDialogShown) return;
-      _isDialogShown = true;
-      try {
-        await showDialog(
-          context: context,
-          barrierDismissible: true,
-          barrierColor: Colors.black.withAlpha(128),
-          builder: (_) => const SubscribePromptDialog(
-            planStatus: 'expired',
-            reDirectHome: false,
-          ),
-        );
-      } finally {
-        _isDialogShown = false;
-      }
-      return;
-    }
-
-    if (Platform.isIOS) {
-      showDialog(
-        context: context,
-        barrierDismissible: true,
+    if (_isDialogShown) return;
+    _isDialogShown = true;
+    try {
+      await showSubscribePromptDialog(
+        context,
+        reDirectHome: false,
+        planStatus: subscriptionStatus == 'expired' ? 'expired' : null,
+        currency: currency.isNotEmpty ? currency : null,
         barrierColor: Colors.black.withAlpha(128),
-        builder: (_) => const SubscribePromptDialog(
-          reDirectHome: false,
-        ),
       );
-      return;
-    }
-
-    // Only fetch currency if not premium
-    String tempCurrency = currency;
-    await CurrencyHelper.fetchCurrencyIfNeeded(
-      context: context,
-      currentCurrency: tempCurrency,
-      onCurrencyFetched: (fetchedCurrency) {
-        tempCurrency = fetchedCurrency;
-        setState(() {
-          currency = fetchedCurrency;
-        });
-      },
-    );
-
-    if (tempCurrency.isNotEmpty) {
-      if (_isDialogShown) return;
-      _isDialogShown = true;
-      try {
-        await showDialog(
-          context: context,
-          barrierDismissible: true,
-          barrierColor: Colors.black.withAlpha(128),
-          builder: (_) => SubscribePromptDialog(
-            currency: tempCurrency,
-            reDirectHome: false,
-          ),
-        );
-      } finally {
-        _isDialogShown = false;
-      }
-    } else {
-      showErrorSnackBar(
-          context, 'Please enable location permission to access this feature.');
+    } finally {
+      _isDialogShown = false;
     }
   }
 
@@ -586,14 +555,7 @@ class _HomePageState extends State<HomePage>
                                 ),
                             ],
                           ),
-                        )
-
-                        // GestureDetector(
-                        //   onTap: () {
-                        //     Get.to(() => NotificationPage());
-                        //   },
-                        //   child: Container(padding: EdgeInsets.only(left: 5, right: 5), child: SvgPicture.asset(notification)),
-                        // ),
+                        ),
                       ],
                     ),
                     SizedBox(
@@ -678,7 +640,8 @@ class _HomePageState extends State<HomePage>
                         )
                       ],
                     ),
-                    if (tokenExist) const PartnerDiscountBanner(),
+                    if (tokenExist && !_memberActive)
+                      const PartnerDiscountBanner(),
                     SizedBox(
                       height: util.responsiveHeight(0.0124),
                     ),

@@ -4,6 +4,10 @@ import 'package:astro_prompt/Components/Common/dashedLine.dart';
 import 'package:astro_prompt/Model/AstrologerUserConsult/subscription_model.dart';
 import 'package:astro_prompt/Screens/settings/Subscription/paymentSummary.dart';
 import 'package:astro_prompt/Services/Astrologer-user/userAstrologer.dart';
+import 'package:astro_prompt/Services/SubscriptionService/family_plan_pricing.dart';
+import 'package:astro_prompt/Services/PartnerService/partnerDiscountHelpers.dart';
+import 'package:astro_prompt/Services/PartnerService/partnerReferralService.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
@@ -34,17 +38,51 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
   String rupeeSymbol = '₹';
   String dollarSymbol = '\$';
   bool isChecked = true;
+  PartnerDiscountState? _discount;
+  int? _relatedProfileId;
+
+  /// Friend-referral first-month price (e.g. ₹99 → ₹49); null when not eligible.
+  double? _welcomePrice(SubscriptionPlanModel plan) {
+    final d = _discount;
+    if (d == null || widget.currency != 'INR') return null;
+    final base = plan.localPlanPrice;
+    final pct = d.welcomePctForCheckout(
+      planId: plan.planId,
+      planPrice: base,
+      currency: widget.currency,
+      relatedProfileId: _relatedProfileId,
+    );
+    if (pct <= 0) return null;
+    return (base * (1 - pct / 100)).roundToDouble().clamp(0, base);
+  }
+
+  Future<void> _loadWelcome() async {
+    try {
+      final rel = await getActiveRelatedProfileId();
+      final d = await PartnerReferralService.fetchMyDiscount();
+      if (!mounted) return;
+      setState(() {
+        _relatedProfileId = rel;
+        _discount = d;
+      });
+    } catch (_) {}
+  }
 
   @override
   void initState() {
     super.initState();
     fetchPlans();
+    _loadWelcome();
   }
 
   Future<void> fetchPlans() async {
     try {
       premiumPlans = await AstrologerConsultationService().fetchPremiumPlans();
       bool isINR = widget.currency == 'INR';
+      premiumPlans = await applyFamilyMemberPlanPrices(
+        premiumPlans,
+        widget.currency,
+      );
       premiumPlans.sort((a, b) {
         double priceA = isINR ? a.localPlanPrice : a.foreignPlanPrice;
         double priceB = isINR ? b.localPlanPrice : b.foreignPlanPrice;
@@ -52,7 +90,7 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
       });
       if (premiumPlans.isNotEmpty) {
         // selectedIndex = premiumPlans.length > 1 ? 1 : 0;
-        selectedIndex = widget.selectedIndex;
+        selectedIndex = widget.selectedIndex.clamp(0, premiumPlans.length - 1);
         double selectedPrice = isINR
             ? premiumPlans[selectedIndex].localPlanPrice
             : premiumPlans[selectedIndex].foreignPlanPrice;
@@ -127,8 +165,12 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
             final isSelected = selectedIndex == index;
             final plan = premiumPlans[index];
             double amount = isINR ? plan.localPlanPrice : plan.foreignPlanPrice;
-            final price =
+            final welcome = _welcomePrice(plan);
+            final originalPrice =
                 '${isINR ? rupeeSymbol : dollarSymbol}${amount.toStringAsFixed(0)}';
+            final price = welcome != null
+                ? '$rupeeSymbol${welcome.toStringAsFixed(0)}'
+                : originalPrice;
             final duration = '${plan.durationValue} ${plan.durationUnit}';
 
             return GestureDetector(
@@ -171,6 +213,18 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
+                              if (welcome != null)
+                                Text(
+                                  originalPrice,
+                                  style: TextStyle(
+                                      fontFamily: AppFont.get(FontType.semiBold),
+                                      fontSize: util.fontSize13,
+                                      height: 1.0,
+                                      decoration: TextDecoration.lineThrough,
+                                      decorationColor: whiteColor,
+                                      color: whiteColor.withValues(alpha: 0.6)),
+                                ),
+                              if (welcome != null) const SizedBox(height: 3),
                               Text(
                                 price,
                                 style: TextStyle(
@@ -189,7 +243,8 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
                                     color: whiteColor.withValues(alpha: 0.6)),
                               ),
                               const SizedBox(height: 6),
-                              if (index == 1 && isSelected)
+                              if (index == 1 && isSelected ||
+                                  index == 0 && isSelected && welcome != null)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 4),
@@ -206,7 +261,7 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
                                         height: 1.0),
                                   ),
                                 ),
-                              if (index == 0 && isSelected)
+                              if (index == 0 && isSelected && welcome == null)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 4),
@@ -263,7 +318,13 @@ class _SubscriptionComponentState extends State<SubscriptionComponent> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-              "Auto-payment, Renews automatically every month".tr,
+              _welcomePrice(premiumPlans[0]) != null
+                  ? 'Referral reward: first month for ₹@price. One-time payment, no auto-renewal.'
+                      .trParams({
+                      'price': _welcomePrice(premiumPlans[0])!.toStringAsFixed(0)
+                    })
+                  : "Auto-payment, Renews automatically every month".tr,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'FontSemiBold',
                 fontSize: util.fontSize14,

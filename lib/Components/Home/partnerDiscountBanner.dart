@@ -98,7 +98,7 @@ class _PartnerDiscountBannerState extends State<PartnerDiscountBanner>
         color: blackColor,
       );
 
-  Widget _pctChip(double pct) {
+  Widget _pctChip(double pct, {String? text}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
@@ -106,7 +106,7 @@ class _PartnerDiscountBannerState extends State<PartnerDiscountBanner>
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        '${pct.round()}% off'.tr,
+        text ?? '${pct.round()}% off'.tr,
         style: TextStyle(
           fontFamily: AppFont.get(FontType.bold),
           fontSize: 10,
@@ -163,7 +163,9 @@ class _PartnerDiscountBannerState extends State<PartnerDiscountBanner>
         children: [
           Expanded(child: Text(row.label.tr, style: _rowLabelStyle)),
           const SizedBox(width: 12),
-          if (row.isPct)
+          if (row.text != null)
+            _pctChip(0, text: row.text)
+          else if (row.isPct)
             _pctChip(row.pct!)
           else if (row.statusLabel != null)
             _statusChip(row.statusLabel!),

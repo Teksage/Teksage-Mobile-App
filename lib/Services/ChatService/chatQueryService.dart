@@ -143,12 +143,28 @@ class ChatService {
 
   static Future<List<ChatMessageModel>> fetchChatHistory({required bool maintainHistory}) async {
     try {
-      // var body = {"maintain_history": maintainHistory};
       final response = await APIRequest.getRequest(ApiEndpoint.chatHistory);
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         if (decoded is List) {
-          return decoded.map((e) => ChatMessageModel.fromJson(e)).toList();
+          final rows = <ChatMessageModel>[];
+          for (final item in decoded) {
+            if (item is! Map) continue;
+            try {
+              final msg = ChatMessageModel.fromJson(
+                  Map<String, dynamic>.from(item));
+              if (msg.userQuestion.trim().isEmpty &&
+                  msg.apiResponse.trim().isEmpty) {
+                continue;
+              }
+              rows.add(msg);
+            } catch (e) {
+              if (kDebugMode) {
+                print('Skip invalid chat history row: $e');
+              }
+            }
+          }
+          return rows;
         } else {
           if (kDebugMode) {
             print('Unexpected response format');

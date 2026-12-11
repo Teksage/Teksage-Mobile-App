@@ -1,7 +1,7 @@
+import 'package:astro_prompt/Screens/settings/refer_earn_page.dart';
 import 'dart:io';
 import 'package:astro_prompt/Components/Dashboard/LoginDialog.dart';
 import 'package:astro_prompt/Components/Dashboard/LogoutDialog.dart';
-import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Components/Settings/Rating/rateUsHelper.dart';
 import 'package:astro_prompt/Model/user_model.dart';
 import 'package:astro_prompt/Screens/Chat/chat.dart';
@@ -12,6 +12,7 @@ import 'package:astro_prompt/Screens/settings/DeleteAccount/deleteAccount_mainPa
 import 'package:astro_prompt/Screens/settings/Subscription/subscription_home_page_ios.dart';
 import 'package:astro_prompt/Screens/settings/app_language_page.dart';
 import 'package:astro_prompt/Screens/settings/faq_page.dart';
+import 'package:astro_prompt/Screens/settings/family_members_page.dart';
 import 'package:astro_prompt/Screens/settings/privacy_page.dart';
 import 'package:astro_prompt/Screens/settings/profile_page.dart';
 import 'package:astro_prompt/Screens/settings/pushNotification.dart';
@@ -26,11 +27,12 @@ import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
-import 'package:astro_prompt/config/Helper/currencyHelper.dart';
 import 'package:astro_prompt/config/Helper/profile_currency.dart';
+import 'package:astro_prompt/config/Helper/show_subscribe_prompt.dart';
+import 'package:astro_prompt/config/Helper/subscription_currency.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
+import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
-import 'package:astro_prompt/config/currency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -59,6 +61,8 @@ class _SettingsPageState extends State<SettingsPage>
   var planData;
   var userNotifyData;
   String currency = '';
+  /// A family member chip is active: hide account-only rows.
+  bool _memberActive = false;
 
   bool _isPlanExpired() {
     try {
@@ -79,7 +83,14 @@ class _SettingsPageState extends State<SettingsPage>
     )..repeat(reverse: true);
     _animation = Tween<double>(begin: -5, end: 0)
         .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    _loadMemberActive();
     checkAccessToken();
+  }
+
+  Future<void> _loadMemberActive() async {
+    final active = await getActiveCustomerId() > 0;
+    if (!mounted) return;
+    setState(() => _memberActive = active);
   }
 
   Future<void> checkAccessToken() async {
@@ -243,7 +254,7 @@ class _SettingsPageState extends State<SettingsPage>
                   SizedBox(
                     height: util.height30,
                   ),
-                  //Profile
+                  //Profile — member sees and edits their own details
                   Column(
                     children: [
                       GestureDetector(
@@ -347,57 +358,14 @@ class _SettingsPageState extends State<SettingsPage>
                               return;
                             }
 
-                            if (Platform.isIOS) {
-                              showDialog(
-                                context: context,
-                                barrierDismissible: true,
-                                barrierColor:
-                                    Colors.black.withValues(alpha: 0.5),
-                                builder: (context) =>
-                                    const SubscribePromptDialog(
-                                  reDirectHome: false,
-                                ),
-                              );
-                              return;
-                            }
-
-                            if (currency.isEmpty) {
-                              final permissionGranted = await CurrencyService()
-                                  .requestPermission(context);
-                              if (permissionGranted) {
-                                await CurrencyHelper.fetchCurrencyIfNeeded(
-                                  context: context,
-                                  currentCurrency: '',
-                                  onCurrencyFetched: (newCurrency) =>
-                                      currency = newCurrency,
-                                );
-                              }
-                            }
-
-                            final String safeCurrency = currency;
-                            if (_isPlanExpired()) {
-                              showDialog(
-                                context: context,
-                                barrierDismissible: true,
-                                barrierColor: Colors.black.withAlpha(128),
-                                builder: (_) => SubscribePromptDialog(
-                                  planStatus: 'expired',
-                                  currency: safeCurrency,
-                                  reDirectHome: false,
-                                ),
-                              );
-                            } else {
-                              showDialog(
-                                context: context,
-                                barrierDismissible: true,
-                                barrierColor:
-                                    Colors.black.withValues(alpha: 0.5),
-                                builder: (context) => SubscribePromptDialog(
-                                  reDirectHome: false,
-                                  currency: safeCurrency,
-                                ),
-                              );
-                            }
+                            // Resolve GPS on this page first so the snackbar /
+                            // permission UI is not hidden under the modal.
+                            await showSubscribePromptDialog(
+                              context,
+                              reDirectHome: false,
+                              planStatus:
+                                  _isPlanExpired() ? 'expired' : null,
+                            );
                           },
                           child: Container(
                             height: util.responsiveHeight(0.0555),
@@ -455,7 +423,8 @@ class _SettingsPageState extends State<SettingsPage>
                         ),
                       ],
                     ),
-                  //WhatsApp Updates
+                  //WhatsApp Updates — account holder only
+                  if (!_memberActive)
                   Column(
                     children: [
                       GestureDetector(
@@ -525,6 +494,51 @@ class _SettingsPageState extends State<SettingsPage>
                       ),
                     ],
                   ),
+                  //Refer & Earn — account holder only
+                  if (tokenExist && !_memberActive)
+                    Column(
+                      children: [
+                        GestureDetector(
+                          onTap: () => Get.to(() => const ReferEarnPage()),
+                          child: Container(
+                            height: util.responsiveHeight(0.0555),
+                            padding:
+                                EdgeInsets.symmetric(horizontal: util.width20),
+                            decoration: BoxDecoration(
+                              color: blackColor.withValues(alpha: 0.03),
+                              borderRadius: BorderRadius.circular(util.width8),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  spacing: util.width10,
+                                  children: [
+                                    SvgPicture.asset(rating,
+                                        width: 24, height: 24),
+                                    Text(
+                                      'Refer & Earn'.tr,
+                                      style: TextStyle(
+                                          fontFamily:
+                                              AppFont.get(FontType.medium),
+                                          fontSize: util.fontSize16,
+                                          height: util.lineHeight19_2 /
+                                              util.fontSize16,
+                                          color: blackColor),
+                                    ),
+                                  ],
+                                ),
+                                Transform.rotate(
+                                  angle: 270 * (3.141592653589793 / 180),
+                                  child: SvgPicture.asset(dropDownArrow),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: util.responsiveHeight(0.0149)),
+                      ],
+                    ),
                   //App lang
                   Column(
                     children: [
@@ -557,6 +571,81 @@ class _SettingsPageState extends State<SettingsPage>
                                   ),
                                   Text(
                                     'Language'.tr,
+                                    style: TextStyle(
+                                        fontFamily:
+                                            AppFont.get(FontType.medium),
+                                        fontSize: util.fontSize16,
+                                        height: util.lineHeight19_2 /
+                                            util.fontSize16,
+                                        color: blackColor),
+                                  ),
+                                ],
+                              ),
+                              AnimatedBuilder(
+                                animation: _animation,
+                                builder: (context, child) {
+                                  return Transform.translate(
+                                    offset: Offset(_animation.value, 0),
+                                    child: Transform.rotate(
+                                      angle: 270 * (3.141592653589793 / 180),
+                                      child: SvgPicture.asset(dropDownArrow),
+                                    ),
+                                  );
+                                },
+                              )
+                            ],
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: util.responsiveHeight(0.0149),
+                      ),
+                    ],
+                  ),
+                  // Family members — account holder only
+                  if (!_memberActive)
+                  Column(
+                    children: [
+                      GestureDetector(
+                        onTap: () async {
+                          if (!tokenExist) {
+                            showDialog(
+                              context: context,
+                              barrierDismissible: true,
+                              barrierColor:
+                                  Colors.black.withValues(alpha: 0.5),
+                              builder: (context) => const LoginPromptDialog(
+                                  reDirectHome: false),
+                            );
+                            return;
+                          }
+                          await Get.to(() => const FamilyMembersPage());
+                        },
+                        child: Container(
+                          height: util.responsiveHeight(0.0555),
+                          padding:
+                              EdgeInsets.symmetric(horizontal: util.width20),
+                          decoration: BoxDecoration(
+                            color: blackColor.withValues(alpha: 0.03),
+                            borderRadius: BorderRadius.circular(util.width8),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                spacing: util.width10,
+                                children: [
+                                  SvgPicture.asset(
+                                    profile,
+                                    colorFilter: ColorFilter.mode(
+                                        Platform.isAndroid
+                                            ? mainColor
+                                            : iosMainColor,
+                                        BlendMode.srcIn),
+                                  ),
+                                  Text(
+                                    'Family members'.tr,
                                     style: TextStyle(
                                         fontFamily:
                                             AppFont.get(FontType.medium),
@@ -628,55 +717,40 @@ class _SettingsPageState extends State<SettingsPage>
                                   getProfileData();
                                 }
                               } else {
-                                if (currency.isEmpty) {
-                                  final permissionGranted =
-                                      await CurrencyService()
-                                          .requestPermission(context);
-                                  if (permissionGranted) {
-                                    currency = await CurrencyService()
-                                            .getCurrency(context) ??
-                                        '';
-                                  }
+                                // GPS country for INR/USD — same as Unlock Premium /
+                                // Welcome / feature paywalls.
+                                CustomLoader.hide();
+                                final resolved = await SubscriptionCurrency.ensure(
+                                  context,
+                                  preferred: currency,
+                                );
+                                if (resolved == null || resolved.isEmpty) {
+                                  return;
                                 }
-
-                                if (currency.isNotEmpty) {
-                                  if (kDebugMode) {
-                                    print('Curreny: $currency');
-                                  }
-                                  // CustomLoader.show(context);
-                                  // try {
-                                  CustomLoader.hide();
-                                  if (subscriptionData == null) {
-                                    await Get.to(() => SubscriptionDetailsPage(
-                                        selectedIndex: 1, currency: currency));
-                                    getProfileData();
-                                  } else if (_isPlanExpired()) {
-                                    showDialog(
-                                      context: context,
-                                      barrierDismissible: true,
-                                      barrierColor: Colors.black.withAlpha(128),
-                                      builder: (_) => SubscribePromptDialog(
-                                        planStatus: 'expired',
-                                        currency: currency,
-                                        reDirectHome: false,
-                                      ),
-                                    );
-                                  } else {
-                                    await Get.to(() => SubscriptionLandingPage(
-                                          subscriptionData: subscriptionData,
-                                          planData: planData,
-                                          fromSettingPage: true,
-                                          currency: currency,
-                                        ));
-                                    getProfileData();
-                                  }
-                                  // } finally {
-                                  //   CustomLoader.hide();
-                                  // }
+                                currency = resolved;
+                                if (kDebugMode) {
+                                  print('Curreny: $currency');
+                                }
+                                if (subscriptionData == null) {
+                                  await Get.to(() => SubscriptionDetailsPage(
+                                      selectedIndex: 1, currency: currency));
+                                  getProfileData();
+                                } else if (_isPlanExpired()) {
+                                  await showSubscribePromptDialog(
+                                    context,
+                                    planStatus: 'expired',
+                                    currency: currency,
+                                    reDirectHome: false,
+                                    barrierColor: Colors.black.withAlpha(128),
+                                  );
                                 } else {
-                                  CustomLoader.hide();
-                                  showErrorSnackBar(context,
-                                      'Please enable location access to view relevant subscription plans');
+                                  await Get.to(() => SubscriptionLandingPage(
+                                        subscriptionData: subscriptionData,
+                                        planData: planData,
+                                        fromSettingPage: true,
+                                        currency: currency,
+                                      ));
+                                  getProfileData();
                                 }
                               }
                             } finally {
@@ -1083,8 +1157,8 @@ class _SettingsPageState extends State<SettingsPage>
                       ),
                     ],
                   ),
-                  //Delete Account
-                  if (tokenExist)
+                  //Delete Account — account holder only
+                  if (tokenExist && !_memberActive)
                     Column(
                       children: [
                         SizedBox(

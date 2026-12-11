@@ -1,3 +1,4 @@
+import 'package:astro_prompt/Screens/settings/refer_earn_page.dart';
 import 'dart:io';
 import 'package:astro_prompt/Components/Dashboard/LoginDialog.dart';
 import 'package:astro_prompt/Components/Dashboard/LogoutDialog.dart';
@@ -493,6 +494,51 @@ class _SettingsPageState extends State<SettingsPage>
                       ),
                     ],
                   ),
+                  //Refer & Earn — account holder only
+                  if (tokenExist && !_memberActive)
+                    Column(
+                      children: [
+                        GestureDetector(
+                          onTap: () => Get.to(() => const ReferEarnPage()),
+                          child: Container(
+                            height: util.responsiveHeight(0.0555),
+                            padding:
+                                EdgeInsets.symmetric(horizontal: util.width20),
+                            decoration: BoxDecoration(
+                              color: blackColor.withValues(alpha: 0.03),
+                              borderRadius: BorderRadius.circular(util.width8),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  spacing: util.width10,
+                                  children: [
+                                    SvgPicture.asset(rating,
+                                        width: 24, height: 24),
+                                    Text(
+                                      'Refer & Earn'.tr,
+                                      style: TextStyle(
+                                          fontFamily:
+                                              AppFont.get(FontType.medium),
+                                          fontSize: util.fontSize16,
+                                          height: util.lineHeight19_2 /
+                                              util.fontSize16,
+                                          color: blackColor),
+                                    ),
+                                  ],
+                                ),
+                                Transform.rotate(
+                                  angle: 270 * (3.141592653589793 / 180),
+                                  child: SvgPicture.asset(dropDownArrow),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: util.responsiveHeight(0.0149)),
+                      ],
+                    ),
                   //App lang
                   Column(
                     children: [

@@ -197,7 +197,9 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
         nakshatram = profileData.nakshatra;
       });
 
-      final profilePct = profileData.partnerDiscount?.consultPctForCheckout() ?? 0;
+      final profilePct = profileData.partnerDiscount?.consultPctForCheckout(
+              fee: widget.consultingFee, currency: widget.currency) ??
+          0;
       if (profilePct > 0 && !referralLocked) {
         _applyPartnerPct(profilePct);
       }
@@ -209,7 +211,8 @@ class _UserBookingDetailsPageState extends State<UserBookingDetailsPage> {
   Future<void> _loadPartnerDiscount() async {
     try {
       final discount = await PartnerReferralService.fetchMyDiscount();
-      final pct = discount.consultPctForCheckout();
+      final pct = discount.consultPctForCheckout(
+          fee: widget.consultingFee, currency: widget.currency);
       if (pct > 0 && mounted) {
         _applyPartnerPct(pct);
       }

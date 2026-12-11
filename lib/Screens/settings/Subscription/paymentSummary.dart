@@ -156,6 +156,8 @@ class _SubscriptionPaymentSummaryPageState
               0;
       if (pct > 0 && !referralLocked) {
         _applyPartnerYearlyPct(pct);
+      } else if (profileData.partnerDiscount != null && !referralLocked) {
+        await _applyFriendWelcome(profileData.partnerDiscount!);
       }
     } else {
       print("Profile data is null. Unable to update UI.");
@@ -168,8 +170,25 @@ class _SubscriptionPaymentSummaryPageState
       final pct = discount.yearlyPctForCheckout(widget.premiumPlan.planId);
       if (pct > 0 && mounted) {
         _applyPartnerYearlyPct(pct);
+      } else if (mounted && !referralLocked) {
+        await _applyFriendWelcome(discount);
       }
     } catch (_) {}
+  }
+
+  /// Friend referral welcome: first month cheaper, one-time payment (no
+  /// auto-pay), auto-applied server-side like partner discounts.
+  Future<void> _applyFriendWelcome(PartnerDiscountState discount) async {
+    final relatedProfileId = await getActiveRelatedProfileId();
+    final pct = discount.welcomePctForCheckout(
+      planId: widget.premiumPlan.planId,
+      planPrice: originalPlanCost,
+      currency: payCurrency,
+      relatedProfileId: relatedProfileId,
+    );
+    if (pct <= 0 || !mounted) return;
+    setState(() => enableAutoPay = false);
+    _applyPartnerYearlyPct(pct);
   }
 
   void _applyPartnerYearlyPct(double pct) {
@@ -434,23 +453,36 @@ class _SubscriptionPaymentSummaryPageState
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                (referralLocked
-                                        ? 'Referral discount'
-                                        : 'Discount')
-                                    .tr,
-                                style: TextStyle(
-                                    fontFamily: AppFont.get(FontType.medium),
-                                    fontSize: MyUtility(context).fontSize16,
-                                    color: whiteColor.withValues(alpha: 0.5),
-                                    height: 1.0),
+                              Flexible(
+                                child: Text(
+                                  (referralLocked
+                                          ? 'Referral discount applied & you saved'
+                                          : 'Discount')
+                                      .tr,
+                                  style: TextStyle(
+                                      fontFamily: AppFont.get(referralLocked
+                                          ? FontType.semiBold
+                                          : FontType.medium),
+                                      fontSize: MyUtility(context).fontSize16,
+                                      color: referralLocked
+                                          ? mainColor
+                                          : whiteColor.withValues(alpha: 0.5),
+                                      height: 1.2),
+                                ),
                               ),
+                              const SizedBox(width: 12),
                               Text(
-                                '${isINR ? rupeeSymbol : dollarSymbol}${discountPrice.toStringAsFixed(2)}',
+                                referralLocked
+                                    ? '- ${isINR ? rupeeSymbol : dollarSymbol}${discountPrice.toStringAsFixed(2)}'
+                                    : '${isINR ? rupeeSymbol : dollarSymbol}${discountPrice.toStringAsFixed(2)}',
                                 style: TextStyle(
-                                    fontFamily: AppFont.get(FontType.medium),
+                                    fontFamily: AppFont.get(referralLocked
+                                        ? FontType.semiBold
+                                        : FontType.medium),
                                     fontSize: MyUtility(context).fontSize16,
-                                    color: whiteColor.withValues(alpha: 0.5),
+                                    color: referralLocked
+                                        ? mainColor
+                                        : whiteColor.withValues(alpha: 0.5),
                                     height: 1.0),
                               )
                             ],
@@ -525,7 +557,9 @@ class _SubscriptionPaymentSummaryPageState
                         SizedBox(
                           height: MyUtility(context).height20,
                         ),
-                        if (widget.premiumPlan.planId != 1)
+                        // Referral is auto-applied and shown as the green row
+                        // above, so the promo box is hidden (same as web).
+                        if (widget.premiumPlan.planId != 1 && !referralLocked)
                           PromoCodeContainer(
                             couponType: 'subscription',
                             backgroundColor: whiteColor.withValues(alpha: 0.08),

@@ -19,6 +19,14 @@ class PartnerDiscountState {
   final int daysLeft;
   final String? expiresAt;
   final String? message;
+  /// 'partner' code or 'friend' (user-to-user TKS referral).
+  final String? source;
+  /// Friend reward: max rupees off a consultation.
+  final double? consultCapInr;
+  /// Friend welcome: first month of the monthly plan discounted.
+  final String welcomeStatus;
+  final double? welcomeCapInr;
+  final int? welcomePlanId;
 
   const PartnerDiscountState({
     required this.hasDiscount,
@@ -32,6 +40,11 @@ class PartnerDiscountState {
     this.daysLeft = 0,
     this.expiresAt,
     this.message,
+    this.source,
+    this.consultCapInr,
+    this.welcomeStatus = 'na',
+    this.welcomeCapInr,
+    this.welcomePlanId,
   });
 
   factory PartnerDiscountState.fromJson(Map<String, dynamic>? json) {
@@ -50,12 +63,39 @@ class PartnerDiscountState {
       daysLeft: (json['days_left'] as num?)?.toInt() ?? 0,
       expiresAt: json['expires_at']?.toString(),
       message: json['message']?.toString(),
+      source: json['source']?.toString(),
+      consultCapInr: (json['consult_cap_inr'] as num?)?.toDouble(),
+      welcomeStatus: (json['welcome_status'] ?? 'na').toString(),
+      welcomeCapInr: (json['welcome_cap_inr'] as num?)?.toDouble(),
+      welcomePlanId: (json['welcome_plan_id'] as num?)?.toInt(),
     );
   }
 
-  double consultPctForCheckout() {
+  /// Consultation % for checkout. Friend rewards are capped in rupees, so
+  /// pass [fee]/[currency] to get the effective % for this booking.
+  double consultPctForCheckout({double? fee, String? currency}) {
     if (!hasDiscount || !codeActive || !showConsultationRow) return 0;
-    return math.max(0, consultPct);
+    final pct = math.max(0.0, consultPct);
+    if (source != 'friend' || fee == null || fee <= 0) return pct;
+    final cap = (currency ?? 'INR').toUpperCase() == 'INR' ? (consultCapInr ?? 0) : 0;
+    if (cap > 0) return math.min(pct, cap / fee * 100);
+    return pct;
+  }
+
+  /// Friend welcome: % off the monthly plan for the account holder (INR only).
+  double welcomePctForCheckout({
+    required int planId,
+    required double planPrice,
+    required String currency,
+    int? relatedProfileId,
+  }) {
+    if (welcomeStatus != 'active') return 0;
+    if (currency.toUpperCase() != 'INR') return 0;
+    if ((relatedProfileId ?? 0) > 0) return 0;
+    if (welcomePlanId == null || welcomePlanId != planId) return 0;
+    final cap = welcomeCapInr ?? 0;
+    if (cap <= 0 || planPrice <= 0) return 0;
+    return math.min(100, cap / planPrice * 100);
   }
 
   double yearlyPctForCheckout(int? planId) {
@@ -69,8 +109,10 @@ class PartnerBannerRow {
   final String label;
   final double? pct;
   final String? statusLabel;
+  /// Fixed chip text (friend welcome: "₹50 off").
+  final String? text;
 
-  const PartnerBannerRow({required this.label, this.pct, this.statusLabel});
+  const PartnerBannerRow({required this.label, this.pct, this.statusLabel, this.text});
 
   bool get isPct => pct != null && pct! > 0;
 }
@@ -108,6 +150,17 @@ List<PartnerBannerRow> partnerBannerRows(PartnerDiscountState discount) {
 
   push('Yearly plan', discount.yearlyStatus, discount.yearlyPct);
   push('Consultation', discount.consultStatus, discount.consultPct);
+  if (discount.welcomeStatus == 'active' &&
+      (discount.welcomeCapInr ?? 0) > 0 &&
+      discount.daysLeft > 0) {
+    rows.insert(
+      0,
+      PartnerBannerRow(
+        label: 'First month',
+        text: '₹${(discount.welcomeCapInr ?? 0).round()} off',
+      ),
+    );
+  }
   return rows;
 }
 
@@ -115,7 +168,8 @@ bool partnerBannerShowTimer(PartnerDiscountState discount) {
   if (!discount.codeActive) return false;
   if (discount.daysLeft <= 0) return false;
   return discount.consultStatus == 'active' ||
-      discount.yearlyStatus == 'active';
+      discount.yearlyStatus == 'active' ||
+      discount.welcomeStatus == 'active';
 }
 
 double _round2(double n) => (n * 100).roundToDouble() / 100;

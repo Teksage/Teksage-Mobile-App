@@ -14,13 +14,13 @@ import 'package:astro_prompt/Services/Astrologer-user/paymentService.dart';
 import 'package:astro_prompt/Services/PartnerService/partnerDiscountHelpers.dart';
 import 'package:astro_prompt/Services/PartnerService/partnerReferralService.dart';
 import 'package:astro_prompt/Services/ProfileService/profileService.dart';
+import 'package:astro_prompt/Services/SubscriptionService/family_plan_pricing.dart';
 import 'package:astro_prompt/Services/SubscriptionService/subscriptionService.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
-import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -179,7 +179,7 @@ class _SubscriptionPaymentSummaryPageState
   /// Friend referral welcome: first month cheaper, one-time payment (no
   /// auto-pay), auto-applied server-side like partner discounts.
   Future<void> _applyFriendWelcome(PartnerDiscountState discount) async {
-    final relatedProfileId = await getActiveRelatedProfileId();
+    final relatedProfileId = await resolveActiveRelatedProfileId();
     final pct = discount.welcomePctForCheckout(
       planId: widget.premiumPlan.planId,
       planPrice: originalPlanCost,
@@ -661,7 +661,7 @@ class _SubscriptionPaymentSummaryPageState
                             //     'durationUnit: ${widget.premiumPlan.durationUnit},${widget.premiumPlan.planId}');
                             try {
                               final relatedProfileId =
-                                  await getActiveRelatedProfileId();
+                                  await resolveActiveRelatedProfileId();
                               if (isMonthlyPlan && enableAutoPay) {
                                 // Auto-recurring subscription for 1-month plan
                                 var response = await subscriptionService

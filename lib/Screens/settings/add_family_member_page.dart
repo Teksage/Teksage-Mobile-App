@@ -1,5 +1,6 @@
 import 'package:astro_prompt/Components/Common/customDropDown.dart';
 import 'package:astro_prompt/Components/Consultation-User/LanguageDropDown.dart';
+import 'package:astro_prompt/Controllers/family_profile_controller.dart';
 import 'package:astro_prompt/Model/location_selection_model.dart';
 import 'package:astro_prompt/Services/Family/family_service.dart';
 import 'package:astro_prompt/Services/ProfileService/profileService.dart';
@@ -272,6 +273,9 @@ class _AddFamilyMemberPageState extends State<AddFamilyMemberPage> {
         await _service.updateMember(widget.member!.id, body);
       } else {
         await _service.createMember(body);
+      }
+      if (Get.isRegistered<FamilyProfileController>()) {
+        await Get.find<FamilyProfileController>().refreshMembers();
       }
       if (!mounted) return;
       showSuccessSnackBar(

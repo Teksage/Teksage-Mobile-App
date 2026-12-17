@@ -1,13 +1,13 @@
 class ApiEndpoint {
  // static const String mainUrl = 'https://anwshecjj0.execute-api.ap-south-1.amazonaws.com';
   ///Production Environment
-  // static const String mainUrl = 'https://api.teksage.app';
-  // static const String chatUrl = 'wss://api.teksage.app/chat';
+//   static const String mainUrl = 'https://api.teksage.app';
+//   static const String chatUrl = 'wss://api.teksage.app/chat';
   ///Dev Environment
   //emulator
   // static const String mainUrl ="http://10.0.2.2:8000";
   //physical device — use your PC's current Wi‑Fi IPv4 (ipconfig). Must match same network as phone.
-// static const String mainUrl ="http://10.35.122.187:8000";
+// static const String mainUrl ="http://172.20.205.187:8000";
 
 
   static const String mainUrl ='https://teksage-backend-latest.onrender.com';
@@ -17,7 +17,7 @@ class ApiEndpoint {
   //emulator
   // static const String chatUrl ="ws://10.0.2.2:8000/chat";
   //physical device
-// static const String chatUrl ="ws://10.35.122.187:8000/chat";
+// static const String chatUrl ="ws://172.20.205.187:8000/chat";
   
 
   ///
@@ -48,6 +48,11 @@ class ApiEndpoint {
   // Partner referral
   static const String partnerCodeRedeem = '$baseUrl/partner-codes/redeem';
   static const String partnerMyDiscount = '$baseUrl/partner-codes/my-discount';
+
+  // Family multiprofiles
+  static const String familyMembers = '$baseUrl/family/members';
+  static const String pricingQuote = '$baseUrl/pricing/quote';
+  static const String referralMe = '$baseUrl/referral/me';
 
    // App install / acquisition analytics
   static const String analyticsInstall = '$baseUrl/analytics/install';
@@ -173,4 +178,10 @@ class ApiEndpoint {
   static const String featureDiscoveryStatus = '$profile/feature-discovery';
   static const String featureDiscoveryDismiss =
       '$profile/feature-discovery/dismiss';
+
+  // 2027 Yearly promo (scores banner / sheet)
+  static const String yearly2027PromoStatus =
+      '$profile/yearly-2027-promo/status';
+  static const String yearly2027PromoDismiss =
+      '$profile/yearly-2027-promo/dismiss';
 }

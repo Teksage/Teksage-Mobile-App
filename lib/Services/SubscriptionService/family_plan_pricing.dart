@@ -1,9 +1,23 @@
 import 'dart:convert';
 
+import 'package:astro_prompt/Controllers/family_profile_controller.dart';
 import 'package:astro_prompt/Model/AstrologerUserConsult/subscription_model.dart';
 import 'package:astro_prompt/Services/RefreshToken/autoRefreshToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/activeCustomerId.dart';
 import 'package:astro_prompt/config/api_endpoints.dart';
+import 'package:get/get.dart';
+
+Future<int?> resolveActiveRelatedProfileId() async {
+  final fromMeta = await getActiveRelatedProfileId();
+  if (fromMeta != null && fromMeta > 0) return fromMeta;
+  final activeId = await getActiveCustomerId();
+  if (activeId <= 0) return null;
+  if (!Get.isRegistered<FamilyProfileController>()) return null;
+  for (final member in Get.find<FamilyProfileController>().members) {
+    if (member.customerId == activeId && member.id > 0) return member.id;
+  }
+  return null;
+}
 
 bool isOneMonthPlan(SubscriptionPlanModel plan) {
   return plan.durationValue == 1 &&
@@ -15,7 +29,7 @@ Future<List<SubscriptionPlanModel>> applyFamilyMemberPlanPrices(
   List<SubscriptionPlanModel> plans,
   String currency,
 ) async {
-  final relatedProfileId = await getActiveRelatedProfileId();
+  final relatedProfileId = await resolveActiveRelatedProfileId();
   if (relatedProfileId == null || relatedProfileId <= 0) return plans;
 
   final monthly = plans.where(isOneMonthPlan).toList();

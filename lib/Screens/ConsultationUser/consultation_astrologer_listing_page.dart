@@ -57,12 +57,16 @@ class _ConsultationAstrologerListingPageState
             languages: astro.languages,
             localConsultingFee: astro.localConsultingFee,
             foreignConsultingFee: astro.foreignConsultingFee,
+            todayOpenSlots: astro.todayOpenSlots,
           ),
         )
         .toList()
-      ..sort((a, b) => _fullDisplayName(a)
-          .toLowerCase()
-          .compareTo(_fullDisplayName(b).toLowerCase()));
+      ..sort((a, b) {
+        if (a.hasSlotsToday != b.hasSlotsToday) return a.hasSlotsToday ? -1 : 1;
+        return _fullDisplayName(a)
+            .toLowerCase()
+            .compareTo(_fullDisplayName(b).toLowerCase());
+      });
     setState(() {
       _astrologers = entries;
       _isLoading = false;
@@ -237,7 +241,7 @@ class _ConsultationAstrologerListingPageState
                             crossAxisCount: 2,
                             mainAxisSpacing: 10,
                             crossAxisSpacing: 20,
-                            childAspectRatio: 0.72,
+                            childAspectRatio: 0.64,
                           ),
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
@@ -252,6 +256,7 @@ class _ConsultationAstrologerListingPageState
                               languages: _formatLanguages(astro.languages),
                               feeAmount: fee,
                               currencyUnit: currencyUnit,
+                              todayOpenSlots: astro.todayOpenSlots,
                               onTap: () =>
                                   _openAstrologerDetail(astro.userId),
                               onBookNow: () =>

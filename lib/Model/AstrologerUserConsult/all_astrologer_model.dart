@@ -11,6 +11,9 @@ class AllAstrologerConsultUserData {
   final int? customerRating;
   final AstrologerUser user;
 
+  /// Open slots in the viewer's local today; null when the API omits it (older backend).
+  final int? todayOpenSlots;
+
   AllAstrologerConsultUserData({
     required this.astrologerProfileInfo,
     required this.expertise,
@@ -23,6 +26,7 @@ class AllAstrologerConsultUserData {
     required this.foreignConsultingFee,
     required this.customerRating,
     required this.user,
+    this.todayOpenSlots,
   });
 
   factory AllAstrologerConsultUserData.fromJson(Map<String, dynamic> json) {
@@ -40,6 +44,7 @@ class AllAstrologerConsultUserData {
       foreignConsultingFee: (json['foreign_consulting_fee'] as num).toDouble(),
       customerRating: json['customer_rating'],
       user: AstrologerUser.fromJson(json['user']),
+      todayOpenSlots: (json['today_open_slots'] as num?)?.toInt(),
     );
   }
 }

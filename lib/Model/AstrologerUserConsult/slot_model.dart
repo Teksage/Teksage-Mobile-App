@@ -17,3 +17,26 @@ class SlotModel {
     );
   }
 }
+
+/// `GET /astrologer/slots/summary` — the astrologer's slots for their local today.
+class AstrologerSlotSummary {
+  final int todayOpenSlots;
+  final int todayBookedSlots;
+  final DateTime? nextAvailableAt;
+
+  const AstrologerSlotSummary({
+    required this.todayOpenSlots,
+    required this.todayBookedSlots,
+    this.nextAvailableAt,
+  });
+
+  factory AstrologerSlotSummary.fromJson(Map<String, dynamic> json) {
+    return AstrologerSlotSummary(
+      todayOpenSlots: (json['today_open_slots'] as num?)?.toInt() ?? 0,
+      todayBookedSlots: (json['today_booked_slots'] as num?)?.toInt() ?? 0,
+      nextAvailableAt: json['next_available_at'] is String
+          ? DateTime.tryParse(json['next_available_at'])?.toLocal()
+          : null,
+    );
+  }
+}

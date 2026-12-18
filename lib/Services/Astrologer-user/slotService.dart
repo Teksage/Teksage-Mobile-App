@@ -25,6 +25,20 @@ class SlotService {
     }
   }
 
+  /// Signed-in astrologer's open/booked slot counts for their local today.
+  Future<AstrologerSlotSummary?> fetchSlotSummary() async {
+    try {
+      final response =
+          await APIRequest.getRequest(ApiEndpoint.astrologerSlotSummary);
+      if (response.statusCode != 200) return null;
+      final data = json.decode(response.body)['data'];
+      if (data is! Map<String, dynamic>) return null;
+      return AstrologerSlotSummary.fromJson(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<String> createSlots(List<Map<String, dynamic>> slots) async {
     final body = {"slots": slots};
 

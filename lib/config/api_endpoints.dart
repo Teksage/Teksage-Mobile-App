@@ -97,6 +97,7 @@ class ApiEndpoint {
   //Slots
   static const String getAstrologerSlots = slots;
   static const String createAstrologerSlots = '$slots/create';
+  static const String astrologerSlotSummary = '$slots/summary';
 
   //Booking
   static const String createAstrologerBooking = '$astrologer/book';

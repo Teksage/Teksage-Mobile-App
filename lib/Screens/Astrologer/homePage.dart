@@ -1,5 +1,9 @@
 import 'package:astro_prompt/Components/Astrologer/dashBoardCard.dart';
+import 'package:astro_prompt/Components/Astrologer/slotStatusCard.dart';
 import 'package:astro_prompt/Model/AstrologerUserConsult/astro_user_events_model.dart';
+import 'package:astro_prompt/Model/AstrologerUserConsult/slot_model.dart';
+import 'package:astro_prompt/Screens/Astrologer/myAvailabilityPage.dart';
+import 'package:astro_prompt/Services/Astrologer-user/slotService.dart';
 import 'package:astro_prompt/Screens/Home/bottomNavigation.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
@@ -18,6 +22,25 @@ class AstrologerHomePage extends StatefulWidget {
 }
 
 class _AstrologerHomePageState extends State<AstrologerHomePage> {
+  AstrologerSlotSummary? _slotSummary;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSlotSummary();
+  }
+
+  Future<void> _loadSlotSummary() async {
+    final summary = await SlotService().fetchSlotSummary();
+    if (!mounted) return;
+    setState(() => _slotSummary = summary);
+  }
+
+  Future<void> _openAvailability() async {
+    await Get.to(() => MyAvailabilityPage());
+    _loadSlotSummary();
+  }
+
   @override
   Widget build(BuildContext context) {
     final util = MyUtility(context);
@@ -64,13 +87,22 @@ class _AstrologerHomePageState extends State<AstrologerHomePage> {
                         ],
                       ),
                     ),
+                    if (_slotSummary != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                        child: SlotStatusCard(
+                          summary: _slotSummary!,
+                          onManage: _openAvailability,
+                        ),
+                      ),
                     SizedBox(
-                      height: 40,
+                      height: _slotSummary != null ? 24 : 40,
                     ),
                     Container(
                       padding: EdgeInsets.fromLTRB(20, 0, 20, 32),
                       child: DashboardCards(
                         eventData: widget.eventData,
+                        onAvailabilityClosed: _loadSlotSummary,
                       ),
                     )
                   ],

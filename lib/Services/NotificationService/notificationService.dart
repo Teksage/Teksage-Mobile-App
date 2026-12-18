@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:astro_prompt/Model/notification_model.dart';
 import 'package:astro_prompt/Model/weekly_prediction_model.dart';
+import 'package:astro_prompt/Screens/Astrologer/myAvailabilityPage.dart';
 import 'package:astro_prompt/Screens/Notification/notificationPage.dart';
 import 'package:astro_prompt/Screens/prediction/dailyPrediction.dart';
 import 'package:astro_prompt/Screens/prediction/weeklyPrediction.dart';
@@ -21,6 +22,13 @@ class NotificationService {
   static bool shouldRefreshGeneralNotifications = false;
 
   static VoidCallback? onGeneralNotificationReceived;
+
+  /// Backend `services/astrologer_slot_reminder.py` data `type`.
+  static const String astrologerAddSlotsType = 'astrologer_add_slots';
+
+  static void _openAstrologerAvailability() {
+    Get.to(() => const MyAvailabilityPage());
+  }
 
   /// Call this during app initialization
   static Future<void> init() async {
@@ -101,9 +109,11 @@ class NotificationService {
             ),
             iOS: DarwinNotificationDetails(),
           ),
-          payload: notification.title,
+          payload: type == astrologerAddSlotsType ? type : notification.title,
         );
         debugPrint('[NotificationService] Local notification shown in foreground');
+        // Slot reminder opens My Availability only when the user taps it.
+        if (type == astrologerAddSlotsType) return;
         final title = notification.title;
         debugPrint('TitleNotify: $title');
         if (title == 'Daily Wisdom') {
@@ -132,7 +142,9 @@ class NotificationService {
       debugPrint('[NotificationService] Opened notification type: $type');
       debugPrint('Title: ${message.notification?.title}');
 
-      if (message.notification?.title == 'Daily Wisdom') {
+      if (type == astrologerAddSlotsType) {
+        _openAstrologerAvailability();
+      } else if (message.notification?.title == 'Daily Wisdom') {
         premiumUser = await getUserPremium();
         Map<String, dynamic> predictions = await PredictionService.getDailyPrediction();
         Get.to(() => DailyPrediction(predictionsData: predictions, premiumUser: premiumUser));
@@ -165,7 +177,9 @@ class NotificationService {
       onDidReceiveNotificationResponse: (NotificationResponse response) async {
         debugPrint(
             "[NotificationService] Notification tapped : ${response.data} <=> ${response.notificationResponseType} <=> payload: ${response.payload}");
-        if (response.payload == 'Daily Wisdom') {
+        if (response.payload == astrologerAddSlotsType) {
+          _openAstrologerAvailability();
+        } else if (response.payload == 'Daily Wisdom') {
           premiumUser = await getUserPremium();
           Map<String, dynamic> predictions = await PredictionService.getDailyPrediction();
           Get.to(() => DailyPrediction(predictionsData: predictions, premiumUser: premiumUser));
@@ -207,6 +221,10 @@ class NotificationService {
     if (initialMessage != null) {
       debugPrint("[NotificationService] 📦 App opened from terminated state via notification");
       debugPrint("[NotificationService] Data: ${initialMessage.data}");
+      if (initialMessage.data['type'] == astrologerAddSlotsType) {
+        // Let the first route settle before pushing on top of it.
+        Future.delayed(const Duration(seconds: 2), _openAstrologerAvailability);
+      }
     } else {
       debugPrint("[NotificationService] No initial notification found");
     }

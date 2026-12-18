@@ -1,3 +1,4 @@
+import 'package:astro_prompt/Components/Consultation-User/consultation_slot_badge.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/utility.dart';
@@ -13,6 +14,7 @@ class ConsultationAstrologerListingCard extends StatelessWidget {
   final String currencyUnit;
   final VoidCallback onBookNow;
   final VoidCallback? onTap;
+  final int? todayOpenSlots;
 
   const ConsultationAstrologerListingCard({
     super.key,
@@ -23,6 +25,7 @@ class ConsultationAstrologerListingCard extends StatelessWidget {
     required this.currencyUnit,
     required this.onBookNow,
     this.onTap,
+    this.todayOpenSlots,
   });
 
   @override
@@ -98,6 +101,13 @@ class ConsultationAstrologerListingCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (todayOpenSlots != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: ConsultationSlotBadge(
+                    todayOpenSlots: todayOpenSlots!,
+                  ),
+                ),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(

@@ -6,6 +6,7 @@ class ConsultationListingEntry {
   final List<String> languages;
   final double localConsultingFee;
   final double foreignConsultingFee;
+  final int? todayOpenSlots;
 
   const ConsultationListingEntry({
     required this.userId,
@@ -15,5 +16,8 @@ class ConsultationListingEntry {
     required this.languages,
     required this.localConsultingFee,
     required this.foreignConsultingFee,
+    this.todayOpenSlots,
   });
+
+  bool get hasSlotsToday => (todayOpenSlots ?? 0) > 0;
 }

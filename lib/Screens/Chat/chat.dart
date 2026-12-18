@@ -6,6 +6,7 @@ import 'package:astro_prompt/Components/Chat/chatField.dart';
 import 'package:astro_prompt/Components/Chat/iosChatBackground.dart';
 import 'package:astro_prompt/Components/Chat/messageComponent.dart';
 import 'package:astro_prompt/Components/Chat/chatMessageActions.dart';
+import 'package:astro_prompt/Components/Chat/related_queries_inline.dart';
 import 'package:astro_prompt/Components/Common/typingIndicator.dart';
 import 'package:astro_prompt/Components/Dashboard/subscribeDialog.dart';
 import 'package:astro_prompt/Components/chat/chatBanner.dart';
@@ -23,7 +24,6 @@ import 'package:astro_prompt/Services/ProfileService/profileService.dart';
 import 'package:astro_prompt/Services/RefreshToken/autoRefreshToken.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/customLoader.dart';
-import 'package:astro_prompt/Utility/customShimmer.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/snackBarHelper.dart';
 import 'package:astro_prompt/Utility/utility.dart';
@@ -34,11 +34,9 @@ import 'package:astro_prompt/config/LocallySavedData/premiumUser.dart';
 import 'package:astro_prompt/config/api_endpoints.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_animate_on_scroll/flutter_animate_on_scroll.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
 
 
@@ -80,7 +78,6 @@ class _AIChatScreenState extends State<AIChatScreen>
   bool isScreenVisible = true;
   StringBuffer deferredBotBuffer = StringBuffer();
   int? speakingIndex;
-  bool showRelatedSection = true;
   bool atBottom = true;
   String planStatus = '';
   bool premiumLoaded = false;
@@ -108,24 +105,8 @@ class _AIChatScreenState extends State<AIChatScreen>
   }
 
   void _onScroll() {
-    final direction = scrollController.position.userScrollDirection;
-    bool isAtBottom = scrollController.position.pixels >=
+    atBottom = scrollController.position.pixels >=
         scrollController.position.maxScrollExtent - 20;
-
-    if (direction == ScrollDirection.forward) {
-      if (showRelatedSection) {
-        setState(() {
-          showRelatedSection = false;
-        });
-      }
-    } else if (direction == ScrollDirection.reverse) {
-      if (isAtBottom && !showRelatedSection) {
-        setState(() {
-          showRelatedSection = true;
-        });
-      }
-    }
-    atBottom = isAtBottom;
   }
 
   void getPremiumUser() async {
@@ -193,6 +174,7 @@ class _AIChatScreenState extends State<AIChatScreen>
         isStreaming = false;
         enableInput = true;
         showTypingIndicator = false;
+        relatedQueries = [];
         if (messages.isNotEmpty) {
           messages.last["isStreaming"] = false;
         }
@@ -211,6 +193,7 @@ class _AIChatScreenState extends State<AIChatScreen>
         ChatService().getRelatedQueries(lastUserMessage["user"]).then((result) {
           if (mounted && result != null) {
             setState(() => relatedQueries = result.queries);
+            if (atBottom) scrollToBottom();
           }
         });
       }
@@ -764,6 +747,13 @@ class _AIChatScreenState extends State<AIChatScreen>
     final bool isPremiumActive = premiumUser && !isExpired;
     final bool canUseChatInput =
         !isExpired && (isPremiumActive || messageCount < freeUserLimit);
+    final bool showRelatedInline = messages.isNotEmpty &&
+        selectedMessages.isEmpty &&
+        !showTypingIndicator &&
+        !isStreaming &&
+        (isRelatedLoading ||
+            (relatedQueries.isNotEmpty &&
+                (isPremiumActive || messageCount < freeUserLimit)));
     final bool dataReady = premiumLoaded && chatPrefLoaded;
     final String subscribeMessage = isExpired
         ? 'Your subscription has expired.\nSubscribe to continue.'
@@ -1030,11 +1020,27 @@ class _AIChatScreenState extends State<AIChatScreen>
                           right: util.width20,
                           top: Platform.isIOS ? headerHeight : 0,
                         ),
-                        itemCount:
-                            messages.length + (showTypingIndicator ? 1 : 0),
+                        itemCount: messages.length +
+                            (showTypingIndicator || showRelatedInline ? 1 : 0),
                         itemBuilder: (context, index) {
                           if (index == messages.length && showTypingIndicator) {
                             return TypingIndicator();
+                          }
+                          if (index == messages.length) {
+                            return RelatedQueriesInline(
+                              queries: relatedQueries,
+                              loading: isRelatedLoading,
+                              enabled: !this.isStreaming,
+                              onSelect: (query) {
+                                setState(() {
+                                  messageController.text = query;
+                                  messageController.selection =
+                                      TextSelection.fromPosition(
+                                    TextPosition(offset: query.length),
+                                  );
+                                });
+                              },
+                            );
                           }
                           String sender = messages[index].keys.first;
                           String message = messages[index][sender]!.toString();
@@ -1221,114 +1227,6 @@ class _AIChatScreenState extends State<AIChatScreen>
                           );
                         },
                       ),
-                    ),
-
-                    ///Related Questions
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      transitionBuilder: (child, animation) => SizeTransition(
-                        sizeFactor: animation,
-                        axisAlignment: -1.0,
-                        child: child,
-                      ),
-                      child: showRelatedSection &&
-                              selectedMessages.isEmpty &&
-                              (isRelatedLoading ||
-                                  (relatedQueries.isNotEmpty &&
-                                      (isPremiumActive ||
-                                          messageCount < freeUserLimit)))
-                          ? SingleChildScrollView(
-                              child: Column(
-                                children: [
-                                  Text('Related questions'.tr,
-                                      style: TextStyle(
-                                        fontFamily:
-                                            AppFont.get(FontType.medium),
-                                        fontSize: util.fontSize16,
-                                        color:
-                                            blackColor.withValues(alpha: 0.6),
-                                      )),
-                                  SizedBox(height: util.height10),
-                                  if (isRelatedLoading)
-                                    Container(
-                                      width: util.width,
-                                      margin: EdgeInsets.only(
-                                          right: util.width20,
-                                          left: util.width20,
-                                          bottom: util.height10),
-                                      padding: EdgeInsets.symmetric(
-                                          vertical: 10, horizontal: 5),
-                                      child: Column(
-                                        children: [
-                                          CustomShimmer(
-                                            width: util.width,
-                                            height: 40,
-                                            borderRadius:
-                                                BorderRadius.circular(14),
-                                          ),
-                                          SizedBox(
-                                            height: 10,
-                                          ),
-                                          CustomShimmer(
-                                            width: util.width,
-                                            height: 40,
-                                            borderRadius:
-                                                BorderRadius.circular(14),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  else
-                                    ...relatedQueries.map((query) =>
-                                        GestureDetector(
-                                          onTap: isStreaming
-                                              ? null
-                                              : () {
-                                                  setState(() {
-                                                    messageController.text =
-                                                        query;
-                                                    messageController
-                                                            .selection =
-                                                        TextSelection
-                                                            .fromPosition(
-                                                      TextPosition(
-                                                          offset: query.length),
-                                                    );
-                                                  });
-                                                },
-                                          child: Container(
-                                            width: util.width,
-                                            margin: EdgeInsets.only(
-                                                right: util.width20,
-                                                left: util.width20,
-                                                bottom: util.height10),
-                                            padding: EdgeInsets.symmetric(
-                                                vertical: 10, horizontal: 5),
-                                            decoration: BoxDecoration(
-                                              border: Border.all(
-                                                  color: Platform.isAndroid
-                                                      ? mainColor
-                                                      : iosMainColor,
-                                                  width: 1),
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                            ),
-                                            child: Text(
-                                                toBeginningOfSentenceCase(
-                                                        query) ??
-                                                    '',
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                    fontFamily: AppFont.get(
-                                                        FontType.medium),
-                                                    fontSize: util.fontSize14,
-                                                    color: blackColor)),
-                                          ),
-                                        )),
-                                ],
-                              ),
-                            )
-                          : const SizedBox.shrink(key: ValueKey("empty")),
                     ),
 
                     ///ChatTextArea

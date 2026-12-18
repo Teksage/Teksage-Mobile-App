@@ -14,7 +14,11 @@ import 'package:astro_prompt/config/LocallySavedData/appLanguage.dart';
 
 class DashboardCards extends StatefulWidget {
   final List<AstroConsultationEventModel> eventData;
-  const DashboardCards({super.key, required this.eventData});
+
+  /// Called after My Availability closes so the home can refresh today's slot status.
+  final VoidCallback? onAvailabilityClosed;
+  const DashboardCards(
+      {super.key, required this.eventData, this.onAvailabilityClosed});
 
   @override
   State<DashboardCards> createState() => _DashboardCardsState();
@@ -93,8 +97,9 @@ class _DashboardCardsState extends State<DashboardCards> {
                     subtitle: 'Set your available time slots.',
                     imagePath: astroCalender,
                     context: context,
-                    onTap: () {
-                      Get.to(() => MyAvailabilityPage());
+                    onTap: () async {
+                      await Get.to(() => MyAvailabilityPage());
+                      widget.onAvailabilityClosed?.call();
                     }),
               ),
             ],

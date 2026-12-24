@@ -69,6 +69,7 @@ class ApiEndpoint {
 
   // Event Planner (Muhurtha)
   static const String eventPlanner = '$prediction/event-planner';
+  static const String numerology = '$prediction/numerology';
 
   // Consultation marathon
   static const String marathon = '$baseUrl/marathon';

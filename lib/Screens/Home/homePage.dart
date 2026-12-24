@@ -13,6 +13,7 @@ import 'package:astro_prompt/Screens/Chat/chat.dart';
 import 'package:astro_prompt/config/consultation_navigation.dart';
 import 'package:astro_prompt/Components/EventPlanner/event_planner_home_banner.dart';
 import 'package:astro_prompt/Components/Marathon/marathon_home_banner.dart';
+import 'package:astro_prompt/Components/Numerology/numerology_home_banner.dart';
 import 'package:astro_prompt/Services/AstroConnect/astroconnect_popup_prompt.dart';
 import 'package:astro_prompt/Services/Yearly2027Promo/yearly_2027_promo_prompt.dart';
 import 'package:astro_prompt/Components/Home/partnerDiscountBanner.dart';
@@ -1319,6 +1320,7 @@ class _HomePageState extends State<HomePage>
                     ),
                     const MarathonHomeBanner(),
                     const EventPlannerHomeBanner(),
+                    const NumerologyHomeBanner(),
                     SizedBox(
                       height: util.responsiveHeight(0.0296),
                     ),

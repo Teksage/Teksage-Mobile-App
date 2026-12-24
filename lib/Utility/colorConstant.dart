@@ -43,6 +43,14 @@ const questionButtonColor = Color(0xff85AD0A);
 const eventPlannerBannerTop = Color(0xffD4F1D1);
 const eventPlannerBannerBottom = Color(0xffECF9EB);
 const eventPlannerBannerBorder = Color(0xffCFEFCC);
+/** Numerology — verdict badges match website tokens. */
+const numerologyPageBg = Color(0xffECF8EB);
+const numerologyAuspiciousBg = Color(0xffE8F8E6);
+const numerologyAuspiciousText = Color(0xff1B7A12);
+const numerologyMixedBg = Color(0xffFFF7E0);
+const numerologyMixedText = Color(0xffA15C00);
+const numerologyInauspiciousBg = Color(0xffFCE8E8);
+const numerologyInauspiciousText = Color(0xffB42318);
 /** Home marathon card — matches website mint tokens. */
 const homeScreenMint = Color(0xffc6e7b9);
 const marathonHomeCardStart = Color(0xffE8F6E3);

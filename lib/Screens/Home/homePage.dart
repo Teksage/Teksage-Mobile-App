@@ -1319,8 +1319,14 @@ class _HomePageState extends State<HomePage>
                       height: util.responsiveHeight(0.0296),
                     ),
                     const MarathonHomeBanner(),
-                    const EventPlannerHomeBanner(),
-                    const NumerologyHomeBanner(),
+                    Padding(
+                      padding: EdgeInsets.only(top: util.responsiveHeight(0.012)),
+                      child: const Row(children: [
+                        Expanded(child: EventPlannerHomeBanner()),
+                        SizedBox(width: 12),
+                        Expanded(child: NumerologyHomeBanner()),
+                      ]),
+                    ),
                     SizedBox(
                       height: util.responsiveHeight(0.0296),
                     ),

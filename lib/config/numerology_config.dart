@@ -41,8 +41,8 @@ class NumerologyConfig {
   }
 
   /// Checks the month and day of text written as a full date (dd/mm/yyyy or yyyy-mm-dd), so
-  /// 24/13/2026 or 31/02/1990 are caught before they are read as three separate numbers.
-  /// Anything else (49-65, 500, a partial date) is not date-shaped and goes to the engine as is.
+  /// `24/13/2026` or `31/02/1990` are caught before they are read as three separate numbers.
+  /// Anything else (`49-65`, `500`, a partial date) is not date-shaped and goes to the engine as is.
   static NumerologyDateIssue? validateDate(String raw) {
     final text = raw.trim();
     final dmy = _dateDmy.firstMatch(text);

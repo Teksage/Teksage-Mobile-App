@@ -24,57 +24,77 @@ class NumerologyBreakdown extends StatelessWidget {
     final util = MyUtility(context);
     final words = result.wordBreakdowns;
     final visible = selected < 0 ? words : [words[selected]];
+    String root(int value) => 'Root @number'.trParams({'number': '$value'});
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: NumerologyStyles.cardPadding,
       decoration: NumerologyStyles.card(),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Letter breakdown'.tr.toUpperCase(), style: NumerologyStyles.sectionTitle(util)),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            _chip(util, -1, '★ ${'Overall'.tr}: ${result.compoundSum}',
-                '${'Root @number'.trParams({'number': '${result.rootNumber}'})} • ${result.planetaryRuler ?? ''}',
-                result.verdict, result.verdictLabel),
-            for (var i = 0; i < words.length; i++)
-              _chip(util, i, '${words[i].token} = ${words[i].compoundSum}',
-                  '${'Root @number'.trParams({'number': '${words[i].rootNumber}'})} • ${words[i].ruler ?? ''}',
-                  words[i].verdict, words[i].verdictLabel),
-          ]),
-          const Divider(height: 24),
-          Wrap(spacing: 12, runSpacing: 8, children: [
-            for (final word in visible) _word(util, word),
-          ]),
+          NumerologyStyles.sectionTitle(
+              util, Icons.format_list_bulleted_rounded, 'Letter breakdown'.tr),
+          const SizedBox(height: 16),
+          _chip(
+              util,
+              -1,
+              '${'Overall'.tr}: ${result.compoundSum}',
+              '${root(result.rootNumber)} · ${result.planetaryRuler ?? ''}',
+              result.verdict,
+              result.verdictLabel),
+          for (var i = 0; i < words.length; i++) ...[
+            const SizedBox(height: 12),
+            _chip(
+                util,
+                i,
+                '${words[i].token} = ${words[i].compoundSum}',
+                '${root(words[i].rootNumber)} · ${words[i].ruler ?? ''}',
+                words[i].verdict,
+                words[i].verdictLabel),
+          ],
+          const SizedBox(height: 20),
+          for (final word in visible) ...[
+            _word(util, word),
+            if (word != visible.last) const SizedBox(height: 12),
+          ],
         ],
       ),
     );
   }
 
-  Widget _chip(MyUtility util, int index, String title, String sub, String? verdict,
-      String? verdictLabel) {
+  Widget _chip(MyUtility util, int index, String title, String sub,
+      String? verdict, String? verdictLabel) {
     final active = selected == index;
-    return InkWell(
-      onTap: () => onSelect(index),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? mainColor.withValues(alpha: 0.08) : whiteColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-              color: active ? mainColor : blackColor.withValues(alpha: 0.12), width: 2),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(title, style: NumerologyStyles.bold(util, size: util.fontSize13)),
-              const SizedBox(width: 6),
-              NumerologyVerdictBadge(verdict: verdict, label: verdictLabel),
-            ]),
-            Text(sub, style: NumerologyStyles.label(util)),
-          ],
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: active,
+      button: true,
+      child: InkWell(
+        onTap: () => onSelect(index),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: NumerologyStyles.tile(active: active),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (index < 0)
+                      const Icon(Icons.star_rounded,
+                          size: 18, color: mainColor),
+                    Text(title,
+                        style: NumerologyStyles.bold(util,
+                            size: util.fontSize15, color: numerologyInk)),
+                    NumerologyVerdictBadge(
+                        verdict: verdict, label: verdictLabel),
+                  ]),
+              const SizedBox(height: 4),
+              Text(sub, style: NumerologyStyles.label(util)),
+            ],
+          ),
         ),
       ),
     );
@@ -82,27 +102,45 @@ class NumerologyBreakdown extends StatelessWidget {
 
   Widget _word(MyUtility util, NumerologyWordBreakdown word) {
     return Wrap(
-      spacing: 4,
-      runSpacing: 4,
+      spacing: 8,
+      runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final letter in word.letters)
           Container(
-            constraints: const BoxConstraints(minWidth: 28),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: blackColor.withValues(alpha: 0.15)),
+              color: whiteColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: numerologyBorder),
+              boxShadow: [
+                BoxShadow(
+                    color: blackColor.withValues(alpha: 0.05),
+                    blurRadius: 2,
+                    offset: const Offset(0, 1)),
+              ],
             ),
-            child: Column(children: [
-              Text(letter.character, style: NumerologyStyles.bold(util, size: util.fontSize12)),
-              Text('${letter.value}',
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(letter.character,
                   style: NumerologyStyles.bold(util,
-                      size: util.fontSize12, color: numerologyMixedText)),
+                      size: util.fontSize15, color: numerologyInk)),
+              Text('${letter.value}',
+                  style:
+                      NumerologyStyles.label(util).copyWith(color: mainColor)),
             ]),
           ),
-        Text('= ${word.compoundSum}',
-            style: NumerologyStyles.bold(util, size: util.fontSize13, color: mainColor)),
+        Container(
+          margin: const EdgeInsets.only(left: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+              color: numerologyIconBg,
+              borderRadius: BorderRadius.circular(999)),
+          child: Text('= ${word.compoundSum}',
+              style: NumerologyStyles.bold(util,
+                  size: util.fontSize15, color: numerologyInk)),
+        ),
       ],
     );
   }

@@ -28,10 +28,10 @@ class NumerologyResultView extends StatelessWidget {
       children: [
         _summary(util),
         if (result.mode == 'NAME' && result.wordBreakdowns.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          NumerologyBreakdown(result: result, selected: selected, onSelect: onSelect),
+          const SizedBox(height: 16),
+          NumerologyBreakdown(
+              result: result, selected: selected, onSelect: onSelect),
         ],
-        const SizedBox(height: 12),
         _readings(util),
       ],
     );
@@ -40,14 +40,15 @@ class NumerologyResultView extends StatelessWidget {
   Widget _summary(MyUtility util) {
     final tiles = _tiles(util);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 20),
       decoration: NumerologyStyles.card(),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (var i = 0; i < tiles.length; i++) ...[
-              if (i > 0) VerticalDivider(width: 1, color: blackColor.withValues(alpha: 0.1)),
+              if (i > 0)
+                const VerticalDivider(width: 1, color: numerologyBorder),
               Expanded(child: tiles[i]),
             ],
           ],
@@ -57,64 +58,76 @@ class NumerologyResultView extends StatelessWidget {
   }
 
   List<Widget> _tiles(MyUtility util) {
-    final isDob = result.mode == 'DOB';
-    return isDob
-        ? [
-            _tile(util, Icons.eco_outlined, 'Birth day number'.tr,
-                '${result.birthDayNumber} → ${result.birthDayRoot}', result.birthDayRuler),
-            _tile(util, Icons.stars_rounded, 'Destiny number'.tr,
-                '${result.compoundSum} → ${result.rootNumber}', result.planetaryRuler,
-                verdict: true),
-          ]
-        : [
-            _tile(
-                util,
-                Icons.stars_rounded,
-                'Compound number'.tr,
-                '${result.compoundSum}',
-                result.wrappedCompoundNumber == null
-                    ? null
-                    : 'Above 108 — read as compound @number'
-                        .trParams({'number': '${result.wrappedCompoundNumber}'}),
-                verdict: true),
-            _tile(util, Icons.eco_outlined, 'Root number'.tr, '${result.rootNumber}',
-                '${result.compoundSum} → ${result.rootNumber}'),
-            _tile(util, Icons.public_rounded, 'Planetary ruler'.tr,
-                result.planetaryRuler ?? '', null),
-          ];
+    if (result.mode == 'DOB') {
+      return [
+        _tile(
+            util,
+            Icons.eco_outlined,
+            'Birth day number'.tr,
+            '${result.birthDayNumber} → ${result.birthDayRoot}',
+            result.birthDayRuler),
+        _tile(
+            util,
+            Icons.hexagon_rounded,
+            'Destiny number'.tr,
+            '${result.compoundSum} → ${result.rootNumber}',
+            result.planetaryRuler,
+            verdict: true),
+      ];
+    }
+    final wrapped = result.wrappedCompoundNumber;
+    return [
+      _tile(
+          util,
+          Icons.hexagon_rounded,
+          'Compound number'.tr,
+          '${result.compoundSum}',
+          wrapped == null
+              ? null
+              : 'Above 108 — read as compound @number'
+                  .trParams({'number': '$wrapped'}),
+          verdict: true),
+      _tile(util, Icons.eco_outlined, 'Root number'.tr, '${result.rootNumber}',
+          '${result.compoundSum} → ${result.rootNumber}'),
+      _tile(util, Icons.public_rounded, 'Planetary ruler'.tr,
+          result.planetaryRuler ?? '', null),
+    ];
   }
 
-  Widget _tile(MyUtility util, IconData icon, String label, String value, String? sub,
+  Widget _tile(
+      MyUtility util, IconData icon, String label, String value, String? sub,
       {bool verdict = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-                color: mainColor.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(icon, color: mainColor, size: 22),
-          ),
+          NumerologyStyles.iconCircle(icon, size: 36, iconSize: 20),
           const SizedBox(height: 8),
           SizedBox(
-            height: 30,
+            height: 28,
             child: Text(label.toUpperCase(),
                 textAlign: TextAlign.center,
                 maxLines: 2,
-                style: NumerologyStyles.label(util).copyWith(fontSize: util.fontSize10)),
+                style: NumerologyStyles.label(util).copyWith(
+                    fontSize: util.fontSize10,
+                    letterSpacing: 0.4,
+                    color: blackColor.withValues(alpha: 0.65))),
           ),
           if (verdict) ...[
-            NumerologyVerdictBadge(verdict: result.verdict, label: result.verdictLabel),
+            NumerologyVerdictBadge(
+                verdict: result.verdict, label: result.verdictLabel),
             const SizedBox(height: 4),
           ],
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(value, style: NumerologyStyles.value(util)),
           ),
-          if (sub != null && sub.isNotEmpty)
-            Text(sub, textAlign: TextAlign.center, style: NumerologyStyles.label(util)),
+          if (sub != null && sub.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(sub,
+                textAlign: TextAlign.center,
+                style: NumerologyStyles.label(util)),
+          ],
         ],
       ),
     );
@@ -124,46 +137,94 @@ class NumerologyResultView extends StatelessWidget {
     final word = selected >= 0 && selected < result.wordBreakdowns.length
         ? result.wordBreakdowns[selected]
         : null;
+    String compound(Object n) =>
+        'Compound number @number'.trParams({'number': '$n'});
     final items = <(String, String?, String?, String?)>[
       if (word != null)
-        ('${word.token} — ${'Compound number @number'.trParams({'number': '${word.compoundSum}'})}',
-            word.compoundReading, word.verdict, word.verdictLabel)
+        (
+          '${word.token} — ${compound(word.compoundSum)}',
+          word.compoundReading,
+          word.verdict,
+          word.verdictLabel
+        )
       else ...[
-        ('Compound number @number'.trParams(
-                {'number': '${result.wrappedCompoundNumber ?? result.compoundSum}'}),
-            result.compoundReading, result.verdict, result.verdictLabel),
-        ('${'Planetary ruler'.tr}: ${result.planetaryRuler ?? ''}', result.rulerReading,
-            null, null),
+        (
+          compound(result.wrappedCompoundNumber ?? result.compoundSum),
+          result.compoundReading,
+          result.verdict,
+          result.verdictLabel
+        ),
+        (
+          '${'Planetary ruler'.tr}: ${result.planetaryRuler ?? ''}',
+          result.rulerReading,
+          null,
+          null
+        ),
         if (result.mode == 'DOB') ...[
-          ('Birth day number @number'.trParams({'number': '${result.birthDayNumber}'}),
-              result.birthDayCompoundReading, null, null),
-          ('${'Birth day ruler'.tr}: ${result.birthDayRuler ?? ''}',
-              result.birthDayRulerReading, null, null),
+          (
+            'Birth day number @number'
+                .trParams({'number': '${result.birthDayNumber}'}),
+            result.birthDayCompoundReading,
+            null,
+            null
+          ),
+          (
+            '${'Birth day ruler'.tr}: ${result.birthDayRuler ?? ''}',
+            result.birthDayRulerReading,
+            null,
+            null
+          ),
         ],
       ],
     ].where((item) => (item.$2 ?? '').isNotEmpty).toList();
     if (items.isEmpty) return const SizedBox.shrink();
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(top: 16),
+      padding: NumerologyStyles.cardPadding,
       decoration: NumerologyStyles.card(),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Readings'.tr.toUpperCase(), style: NumerologyStyles.sectionTitle(util)),
+          NumerologyStyles.sectionTitle(
+              util, Icons.menu_book_outlined, 'Readings'.tr),
           for (final item in items) ...[
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: Text(item.$1, style: NumerologyStyles.bold(util))),
-              NumerologyVerdictBadge(verdict: item.$3, label: item.$4),
-            ]),
-            const SizedBox(height: 4),
-            Text(item.$2!, style: NumerologyStyles.body(util)),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: numerologyTileBg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: numerologyTileRing),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(item.$1,
+                            style: NumerologyStyles.bold(util,
+                                size: util.fontSize15, color: numerologyInk)),
+                        NumerologyVerdictBadge(
+                            verdict: item.$3, label: item.$4),
+                      ]),
+                  const SizedBox(height: 8),
+                  Text(item.$2!, style: NumerologyStyles.body(util)),
+                ],
+              ),
+            ),
           ],
           if (result.languageFallback) ...[
-            const SizedBox(height: 10),
-            Text('Some readings are shown in English until translations are available.'.tr,
-                style: NumerologyStyles.label(util)),
+            const SizedBox(height: 12),
+            Text(
+                'Some readings are shown in English until translations are available.'
+                    .tr,
+                style: NumerologyStyles.label(util)
+                    .copyWith(color: blackColor.withValues(alpha: 0.55))),
           ],
         ],
       ),

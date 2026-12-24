@@ -1,7 +1,7 @@
 import 'package:astro_prompt/Components/Dashboard/LoginDialog.dart';
+import 'package:astro_prompt/Components/Dashboard/home_feature_tile.dart';
 import 'package:astro_prompt/Screens/Numerology/numerology_page.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
-import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
 import 'package:flutter/material.dart';
@@ -26,49 +26,19 @@ class NumerologyHomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final util = MyUtility(context);
-    return GestureDetector(
+    return HomeFeatureTile(
+      title: 'Numerology'.tr,
+      subtitle: 'Check your name number'.tr,
+      icon: Text('123',
+          style: TextStyle(
+              fontFamily: AppFont.get(FontType.extraBold),
+              fontSize: 13,
+              color: numerologyInk)),
+      gradient: const [mainColor, numerologyInk],
+      borderColor: numerologyInk,
+      dark: true,
+      decorated: true,
       onTap: () => _open(context),
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.only(top: util.responsiveHeight(0.012)),
-        padding: EdgeInsets.symmetric(
-          horizontal: util.width20,
-          vertical: util.responsiveHeight(0.018),
-        ),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(util.width20),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [eventPlannerBannerTop, eventPlannerBannerBottom],
-          ),
-          border: Border.all(color: eventPlannerBannerBorder),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Numerology'.tr,
-                      style: TextStyle(
-                          fontFamily: AppFont.get(FontType.bold),
-                          fontSize: util.fontSize14,
-                          color: blackColor)),
-                  const SizedBox(height: 4),
-                  Text('Check your name number'.tr,
-                      style: TextStyle(
-                          fontFamily: AppFont.get(FontType.semiBold),
-                          fontSize: util.fontSize12,
-                          color: blackColor.withValues(alpha: 0.5))),
-                ],
-              ),
-            ),
-            const Icon(Icons.pin_rounded, color: mainColor, size: 32),
-          ],
-        ),
-      ),
     );
   }
 }

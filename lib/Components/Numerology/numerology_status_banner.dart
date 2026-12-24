@@ -1,15 +1,16 @@
-import 'package:astro_prompt/Components/Numerology/numerology_styles.dart';
 import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/utility.dart';
+import 'package:astro_prompt/config/Helper/appFont.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Error (Retry), dirty (Revert) and empty-state banners.
+/// Error (Retry) and dirty (Revert) banners.
 class NumerologyStatusBanner extends StatelessWidget {
   final String message;
   final Color background;
   final Color foreground;
-  final String? actionLabel;
+  final Color ring;
+  final String actionLabel;
   final VoidCallback? onAction;
 
   const NumerologyStatusBanner({
@@ -17,7 +18,8 @@ class NumerologyStatusBanner extends StatelessWidget {
     required this.message,
     required this.background,
     required this.foreground,
-    this.actionLabel,
+    required this.ring,
+    required this.actionLabel,
     this.onAction,
   });
 
@@ -27,49 +29,62 @@ class NumerologyStatusBanner extends StatelessWidget {
         message: message,
         background: numerologyInauspiciousBg,
         foreground: numerologyInauspiciousText,
+        ring: numerologyInauspiciousRing,
         actionLabel: 'Retry'.tr,
         onAction: onRetry,
       );
 
-  factory NumerologyStatusBanner.dirty(
-          {required String submitted, required VoidCallback onRevert}) =>
+  factory NumerologyStatusBanner.dirty({required VoidCallback onRevert}) =>
       NumerologyStatusBanner(
-        message: 'Showing results for "@input". Press Analyze to update.'
-            .trParams({'input': submitted}),
+        message: 'Input changed — press Analyze to update results.'.tr,
         background: numerologyMixedBg,
         foreground: numerologyMixedText,
+        ring: numerologyMixedRing,
         actionLabel: 'Revert'.tr,
         onAction: onRevert,
-      );
-
-  factory NumerologyStatusBanner.empty({bool noLetters = false}) => NumerologyStatusBanner(
-        message: noLetters
-            ? 'No letters or digits to analyze.'.tr
-            : 'Enter a name, date of birth or number, then press Analyze.'.tr,
-        background: whiteColor,
-        foreground: blackColor.withValues(alpha: 0.6),
       );
 
   @override
   Widget build(BuildContext context) {
     final util = MyUtility(context);
     return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: foreground.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ring),
       ),
-      child: Row(children: [
-        Expanded(
-            child: Text(message, style: NumerologyStyles.bold(util, size: util.fontSize13, color: foreground))),
-        if (actionLabel != null)
-          TextButton(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Text(message,
+              style: TextStyle(
+                  fontFamily: AppFont.get(FontType.medium),
+                  fontSize: util.fontSize14,
+                  color: foreground)),
+          OutlinedButton(
             onPressed: onAction,
-            child: Text(actionLabel!, style: NumerologyStyles.bold(util, color: foreground)),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 28),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+              side: BorderSide(color: foreground),
+              foregroundColor: foreground,
+            ),
+            child: Text(actionLabel,
+                style: TextStyle(
+                    fontFamily: AppFont.get(FontType.semiBold),
+                    fontSize: util.fontSize12)),
           ),
-      ]),
+        ],
+      ),
     );
   }
 }

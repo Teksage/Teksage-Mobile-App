@@ -18,15 +18,12 @@ class NumerologyVerdictBadge extends StatelessWidget {
       _ => (numerologyInauspiciousBg, numerologyInauspiciousText),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: fg.withValues(alpha: 0.3)),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Text(label!,
           style: TextStyle(
-              fontFamily: AppFont.get(FontType.bold), fontSize: 11, color: fg)),
+              fontFamily: AppFont.get(FontType.bold), fontSize: 12, color: fg)),
     );
   }
 }

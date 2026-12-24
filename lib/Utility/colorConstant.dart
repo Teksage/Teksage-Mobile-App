@@ -51,6 +51,14 @@ const numerologyMixedBg = Color(0xffFFF7E0);
 const numerologyMixedText = Color(0xffA15C00);
 const numerologyInauspiciousBg = Color(0xffFCE8E8);
 const numerologyInauspiciousText = Color(0xffB42318);
+const numerologyInauspiciousRing = Color(0xffF5B5B0);
+const numerologyMixedRing = Color(0xffF6D58A);
+const numerologyInk = Color(0xff145A0E);
+const numerologyIconBg = Color(0xffE3F5E0);
+const numerologyTileBg = Color(0xffF4FBF3);
+const numerologyTileRing = Color(0xffD5EED0);
+const numerologyBorder = Color(0xffE5E5E5);
+const numerologyRadioOff = Color(0xffD4D4D4);
 /** Home marathon card — matches website mint tokens. */
 const homeScreenMint = Color(0xffc6e7b9);
 const marathonHomeCardStart = Color(0xffE8F6E3);

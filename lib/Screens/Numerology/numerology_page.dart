@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:astro_prompt/Components/Common/app_floating_bottom_nav.dart';
 import 'package:astro_prompt/Components/EventPlanner/event_planner_header.dart';
+import 'package:astro_prompt/Components/Numerology/numerology_empty_state.dart';
 import 'package:astro_prompt/Components/Numerology/numerology_gate.dart';
 import 'package:astro_prompt/Components/Numerology/numerology_input_card.dart';
 import 'package:astro_prompt/Components/Numerology/numerology_result_view.dart';
@@ -119,6 +120,18 @@ class _NumerologyPageState extends State<NumerologyPage> {
     });
   }
 
+  /// Puts a value in the box without calling the API.
+  void _fill(String value, NumerologyInputKind kind) {
+    if (_inFlight) return;
+    _setText(NumerologyConfig.sanitize(value));
+    setState(() {
+      _kind = kind;
+      _issue = null;
+      _filterNotice = false;
+      _error = null;
+    });
+  }
+
   void _setText(String value) => _controller.value = TextEditingValue(
       text: value, selection: TextSelection.collapsed(offset: value.length));
 
@@ -143,7 +156,9 @@ class _NumerologyPageState extends State<NumerologyPage> {
     final id = ++_requestId;
     _cancelTimer?.cancel();
     _cancelTimer = Timer(NumerologyConfig.cancelReveal, () {
-      if (mounted && id == _requestId && _inFlight) setState(() => _showCancel = true);
+      if (mounted && id == _requestId && _inFlight) {
+        setState(() => _showCancel = true);
+      }
     });
     setState(() {
       _inFlight = true;
@@ -163,7 +178,9 @@ class _NumerologyPageState extends State<NumerologyPage> {
         _selected = -1;
         _history.removeWhere((h) => h.input == input);
         _history.insert(0, NumerologyHistoryItem(input, result));
-        if (_history.length > NumerologyConfig.historyLimit) _history.removeLast();
+        if (_history.length > NumerologyConfig.historyLimit) {
+          _history.removeLast();
+        }
       });
     } on NumerologyException catch (e) {
       if (!mounted || id != _requestId) return;
@@ -266,8 +283,6 @@ class _NumerologyPageState extends State<NumerologyPage> {
                   ('Use Chart Name'.tr, _name, NumerologyInputKind.name),
                 if (_dob.isNotEmpty)
                   ('Use Chart DOB'.tr, _dob, NumerologyInputKind.dobNumber),
-                for (final sample in NumerologyConfig.samples)
-                  (sample.$1, sample.$1, sample.$2),
               ],
               history: _history,
               onSubmit: _analyze,
@@ -278,23 +293,22 @@ class _NumerologyPageState extends State<NumerologyPage> {
               }),
               onCancel: _cancel,
               onChanged: _onChanged,
-              onAnalyzeValue: _analyze,
+              onFillValue: _fill,
               onHistory: _selectHistory,
             ),
             if (_error != null)
               NumerologyStatusBanner.error(
                   message: _errorText(), onRetry: _inFlight ? null : _analyze),
             if (_isDirty && !_inFlight)
-              NumerologyStatusBanner.dirty(
-                  submitted: _submitted, onRevert: _revert),
-            const SizedBox(height: 12),
+              NumerologyStatusBanner.dirty(onRevert: _revert),
+            const SizedBox(height: 16),
             if (data == null)
-              NumerologyStatusBanner.empty()
+              NumerologyEmptyState(onSample: _analyze, disabled: _inFlight)
             else if (data.isEmpty)
-              NumerologyStatusBanner.empty(noLetters: true)
+              const NumerologyEmptyState.noResult()
             else
               Opacity(
-                opacity: _isDirty || _inFlight ? 0.55 : 1,
+                opacity: _inFlight ? 0.6 : (_isDirty ? 0.4 : 1),
                 child: NumerologyResultView(
                   result: data,
                   selected: _selected,

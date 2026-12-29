@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:astro_prompt/Model/ask_astrologer_model.dart';
+import 'package:astro_prompt/Services/AskAstrologerService/ask_voice_upload.dart';
 import 'package:astro_prompt/Services/AuthService/authService.dart';
 import 'package:astro_prompt/Services/RefreshToken/autoRefreshToken.dart';
 import 'package:astro_prompt/config/LocallySavedData/accessToken.dart';
@@ -11,7 +12,6 @@ import 'package:astro_prompt/config/api_endpoints.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import 'package:http_parser/http_parser.dart';
 
 class AstrologerAskService {
   Future<List<AskAstrologerRequest>> fetchAssignedRequests() async {
@@ -49,29 +49,44 @@ class AstrologerAskService {
     }
   }
 
-  Future<bool> submitAnswer({
+  /// Returns null on success, otherwise a user-facing error key.
+  Future<String?> submitAnswer({
     required int requestId,
     String? answerText,
     File? voiceFile,
     int? voiceDurationSec,
   }) async {
-    final url = '${ApiEndpoint.astrologerAskRequests}/$requestId/answer';
-    return _multipartPut(
-      url: url,
-      fields: {
-        if (answerText?.trim().isNotEmpty == true)
-          'answer_text': answerText!.trim(),
-        if (voiceDurationSec != null && voiceDurationSec > 0)
-          'voice_duration_sec': voiceDurationSec.toString(),
-      },
-      voiceFile: voiceFile,
-    );
+    if (voiceFile == null) {
+      return 'Please record or attach a voice answer before submitting.';
+    }
+    try {
+      final voiceUrl = await uploadAskVoiceViaPresign(
+        requestId: requestId,
+        voiceFile: voiceFile,
+      );
+      final url = '${ApiEndpoint.astrologerAskRequests}/$requestId/answer';
+      final ok = await _multipartPut(
+        url: url,
+        fields: {
+          'voice_url': voiceUrl,
+          if (answerText?.trim().isNotEmpty == true)
+            'answer_text': answerText!.trim(),
+          if (voiceDurationSec != null && voiceDurationSec > 0)
+            'voice_duration_sec': voiceDurationSec.toString(),
+        },
+      );
+      return ok ? null : 'Submit failed. Please try again.';
+    } on AskVoiceUploadException catch (e) {
+      return e.message;
+    } catch (e) {
+      debugPrint('Astrologer submit answer error: $e');
+      return 'Submit failed. Please try again.';
+    }
   }
 
   Future<bool> _multipartPut({
     required String url,
     required Map<String, String> fields,
-    File? voiceFile,
   }) async {
     String accessToken = await getAccessToken();
     final timezone = await getTimezone();
@@ -85,15 +100,6 @@ class AstrologerAskService {
         'response_language': responseLanguage,
       });
       request.fields.addAll(fields);
-      if (voiceFile != null) {
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'voice',
-            voiceFile.path,
-            contentType: MediaType('audio', 'mpeg'),
-          ),
-        );
-      }
       return request.send();
     }
 

@@ -115,7 +115,7 @@ class _AskAstrologerRequestCardState extends State<AskAstrologerRequestCard> {
 
     setState(() => _submitting = true);
     CustomLoader.show(context);
-    final ok = await _service.submitAnswer(
+    final error = await _service.submitAnswer(
       requestId: widget.request.id,
       answerText: _answerText,
       voiceFile: _voiceFile,
@@ -124,11 +124,11 @@ class _AskAstrologerRequestCardState extends State<AskAstrologerRequestCard> {
     CustomLoader.hide();
     if (!mounted) return;
     setState(() => _submitting = false);
-    if (ok) {
+    if (error == null) {
       showSuccessSnackBar(context, 'Answer submitted'.tr);
       widget.onAnswered();
     } else {
-      showErrorSnackBar(context, 'Submit failed. Please try again.'.tr);
+      showErrorSnackBar(context, error.tr);
     }
   }
 

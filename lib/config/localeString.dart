@@ -204,6 +204,11 @@ class LocalString extends Translations {
           'Client details': 'Client details',
           'Record voice': 'Record voice',
           'Re-record': 'Re-record',
+          'Attach file': 'Attach file',
+          'This voice file is too large. Please record a shorter answer (under 25 MB).':
+              'This voice file is too large. Please record a shorter answer (under 25 MB).',
+          'Voice upload failed. Please try again.':
+              'Voice upload failed. Please try again.',
           'Tap stop when finished': 'Tap stop when finished',
           'Pause voice answer': 'Pause voice answer',
           'Recording voice answer…': 'Recording voice answer…',
@@ -2548,6 +2553,11 @@ class LocalString extends Translations {
           'Client details': 'வாடிக்கையாளர் விவரங்கள்',
           'Record voice': 'குரலைப் பதிவு செய்யவும்',
           'Re-record': 'மீண்டும் பதிவு செய்',
+          'Attach file': 'கோப்பை இணைக்கவும்',
+          'This voice file is too large. Please record a shorter answer (under 25 MB).':
+              'இந்தக் குரல் கோப்பு மிகவும் பெரியதாக உள்ளது. தயவுசெய்து ஒரு சிறிய பதிலை (25 MB-க்குள்) பதிவு செய்யவும்.',
+          'Voice upload failed. Please try again.':
+              'குரல் பதிவேற்றம் தோல்வியடைந்தது. மீண்டும் முயற்சிக்கவும்.',
           'Tap stop when finished': 'முடிந்ததும் நிறுத்து என்பதைத் தட்டவும்.',
           'Pause voice answer': 'இடைநிறுத்த குரல் பதில்',
           'Recording voice answer…': 'குரல் பதில் பதிவு செய்யப்படுகிறது…',
@@ -3928,6 +3938,11 @@ class LocalString extends Translations {
           'Client details': 'క్లయింట్ వివరాలు',
           'Record voice': 'వాయిస్ రికార్డ్ చేయండి',
           'Re-record': 'తిరిగి రికార్డ్ చేయండి',
+          'Attach file': 'ఫైల్‌ను జతచేయండి',
+          'This voice file is too large. Please record a shorter answer (under 25 MB).':
+              'ఈ వాయిస్ ఫైల్ చాలా పెద్దదిగా ఉంది. దయచేసి చిన్న సమాధానాన్ని (25 MB లోపు) రికార్డ్ చేయండి.',
+          'Voice upload failed. Please try again.':
+              'వాయిస్ అప్‌లోడ్ విఫలమైంది. దయచేసి మళ్ళీ ప్రయత్నించండి.',
           'Tap stop when finished': 'పూర్తయినప్పుడు స్టాప్ నొక్కండి',
           'Pause voice answer': 'వాయిస్ సమాధానాన్ని పాజ్ చేయండి',
           'Recording voice answer…': 'వాయిస్ సమాధానాన్ని రికార్డ్ చేస్తోంది…',
@@ -5311,6 +5326,11 @@ class LocalString extends Translations {
           'Client details': 'ಕ್ಲೈಂಟ್ ವಿವರಗಳು',
           'Record voice': 'ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ',
           'Re-record': 'ಮರು-ರೆಕಾರ್ಡ್ ಮಾಡಿ',
+          'Attach file': 'ಫೈಲ್ ಲಗತ್ತಿಸಿ',
+          'This voice file is too large. Please record a shorter answer (under 25 MB).':
+              'ಈ ಧ್ವನಿ ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ. ದಯವಿಟ್ಟು ಚಿಕ್ಕ ಉತ್ತರವನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಿ (25 MB ಗಿಂತ ಕಡಿಮೆ).',
+          'Voice upload failed. Please try again.':
+              'ಧ್ವನಿ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
           'Tap stop when finished': 'ಮುಗಿದ ನಂತರ ನಿಲ್ಲಿಸಿ ಟ್ಯಾಪ್ ಮಾಡಿ',
           'Pause voice answer': 'ಧ್ವನಿ ಉತ್ತರವನ್ನು ವಿರಾಮಗೊಳಿಸಿ',
           'Recording voice answer…': 'ಧ್ವನಿ ಉತ್ತರವನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…',
@@ -6700,6 +6720,11 @@ class LocalString extends Translations {
           'Client details': 'ക്ലയന്റ് വിശദാംശങ്ങൾ',
           'Record voice': 'ശബ്‌ദം റെക്കോർഡുചെയ്യുക',
           'Re-record': 'വീണ്ടും റെക്കോർഡ് ചെയ്യുക',
+          'Attach file': 'ഫയൽ അറ്റാച്ചുചെയ്യുക',
+          'This voice file is too large. Please record a shorter answer (under 25 MB).':
+              'ഈ വോയ്‌സ് ഫയൽ വളരെ വലുതാണ്. ദയവായി ഒരു ചെറിയ ഉത്തരം (25 MB-യിൽ താഴെ) രേഖപ്പെടുത്തുക.',
+          'Voice upload failed. Please try again.':
+              'വോയ്‌സ് അപ്‌ലോഡ് പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക.',
           'Tap stop when finished': 'പൂർത്തിയാകുമ്പോൾ നിർത്തുക ടാപ്പ് ചെയ്യുക',
           'Pause voice answer': 'വോയ്‌സ് ഉത്തരം താൽക്കാലികമായി നിർത്തുക',
           'Recording voice answer…': 'ശബ്‌ദ ഉത്തരം റെക്കോർഡുചെയ്യുന്നു…',
@@ -8065,6 +8090,11 @@ class LocalString extends Translations {
           'Client details': 'ग्राहक विवरण',
           'Record voice': 'आवाज रिकॉर्ड करना',
           'Re-record': 'पुन: रिकॉर्ड',
+          'Attach file': 'फ़ाइल जोड़ें',
+          'This voice file is too large. Please record a shorter answer (under 25 MB).':
+              'यह वॉइस फ़ाइल बहुत बड़ी है। कृपया एक छोटा उत्तर रिकॉर्ड करें (25 MB से कम)।',
+          'Voice upload failed. Please try again.':
+              'आवाज अपलोड करने में विफलता। कृपया पुनः प्रयास करें।',
           'Tap stop when finished': 'काम पूरा होने पर स्टॉप बटन दबाएं।',
           'Pause voice answer': 'आवाज उत्तर रोकें',
           'Recording voice answer…': 'आवाज में उत्तर रिकॉर्ड करना…',
@@ -9441,6 +9471,11 @@ class LocalString extends Translations {
           'Client details': 'ग्राहक तपशील',
           'Record voice': 'आवाज रेकॉर्ड करा',
           'Re-record': 'पुन्हा रेकॉर्ड करा',
+          'Attach file': 'फाईल जोडा',
+          'This voice file is too large. Please record a shorter answer (under 25 MB).':
+              'ही व्हॉइस फाईल खूप मोठी आहे. कृपया एक छोटे उत्तर (२५ एमबी पेक्षा कमी) रेकॉर्ड करा.',
+          'Voice upload failed. Please try again.':
+              'व्हॉइस अपलोड अयशस्वी झाले. कृपया पुन्हा प्रयत्न करा.',
           'Tap stop when finished': 'काम झाल्यावर थांबा टॅप करा',
           'Pause voice answer': 'आवाज थांबवा उत्तर',
           'Recording voice answer…': 'आवाजातील उत्तर रेकॉर्ड करणे…',

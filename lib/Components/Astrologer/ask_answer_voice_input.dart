@@ -7,9 +7,13 @@ import 'package:astro_prompt/Utility/colorConstant.dart';
 import 'package:astro_prompt/Utility/imageConstant.dart';
 import 'package:astro_prompt/Utility/utility.dart';
 import 'package:astro_prompt/config/Helper/appFont.dart';
+import 'package:astro_prompt/Services/AskAstrologerService/ask_voice_upload.dart';
+import 'package:astro_prompt/Utility/snackBarHelper.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
@@ -134,6 +138,61 @@ class _AskAnswerVoiceInputState extends State<AskAnswerVoiceInput> {
     widget.onDurationChanged(null);
   }
 
+  void _ensureFilePickerRegistered() {
+    try {
+      FilePicker.platform;
+    } catch (_) {
+      FilePickerIO.registerWith();
+    }
+  }
+
+  Future<void> _attachFile() async {
+    if (widget.disabled) return;
+    try {
+      _ensureFilePickerRegistered();
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: askVoiceAllowedExtensions,
+      );
+      final path = picked?.files.single.path;
+      if (path == null || !mounted) return;
+
+      final file = File(path);
+      final size = await file.length();
+      if (!mounted) return;
+      if (size > askVoiceMaxBytes) {
+        showErrorSnackBar(
+          context,
+          'This voice file is too large. Please record a shorter answer (under 25 MB).'
+              .tr,
+        );
+        return;
+      }
+
+      widget.onVoiceChanged(file);
+      widget.onDurationChanged(await _durationSecFor(file));
+    } catch (_) {
+      if (!mounted) return;
+      showErrorSnackBar(
+        context,
+        'Something went wrong. Please try again.',
+      );
+    }
+  }
+
+  Future<int?> _durationSecFor(File file) async {
+    final player = AudioPlayer();
+    try {
+      final duration = await player.setFilePath(file.path);
+      final seconds = duration?.inSeconds;
+      return (seconds != null && seconds > 0) ? seconds : null;
+    } catch (_) {
+      return null;
+    } finally {
+      await player.dispose();
+    }
+  }
+
   String _formatElapsed(int seconds) {
     final mm = (seconds ~/ 60).toString().padLeft(2, '0');
     final ss = (seconds % 60).toString().padLeft(2, '0');
@@ -244,6 +303,14 @@ class _AskAnswerVoiceInputState extends State<AskAnswerVoiceInput> {
                 foregroundColor: mainColor,
                 side: BorderSide(color: mainColor),
               ),
+            ),
+            OutlinedButton(
+              onPressed: widget.disabled ? null : _attachFile,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: mainColor,
+                side: BorderSide(color: mainColor),
+              ),
+              child: Text('Attach file'.tr),
             ),
             if (widget.voiceFile != null)
               TextButton(
